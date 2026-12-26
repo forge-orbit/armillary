@@ -1,3 +1,16 @@
+export { type Actor, ActorAvatar, type AgentActor, type HumanActor } from "./actor.tsx";
+export {
+  type Appearance,
+  AppearancePicker,
+  AppearanceProvider,
+  type AppearanceProviderProps,
+  type ArmillaryThemeConfig,
+  DarkThemeScope,
+  getPrefersDarkSnapshot,
+  subscribePrefersDark,
+  useResolvedAppearance,
+} from "./appearance.tsx";
+export { HumanAvatar } from "./avatar.tsx";
 export { DenseRow, DenseRowList, type DenseRowListProps, type DenseRowProps } from "./DenseRow.tsx";
 export { DialogActions, type DialogActionsProps } from "./DialogActions.tsx";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
@@ -8,11 +21,30 @@ export {
   ToastActionButton,
   type ToastActionButtonProps,
 } from "./FeedbackBanner.tsx";
+export { CurrentPasswordField, TextAreaField, TextField } from "./fields.tsx";
+export {
+  AgentAvatar,
+  HarnessBadge,
+  type HarnessKind,
+  HarnessLogo,
+  resolveHarnessKind,
+} from "./harness.tsx";
+export { hermesLogoPaths } from "./hermes-logo.ts";
 export {
   KeyboardShortcutsDialog,
   type KeyboardShortcutsDialogProps,
 } from "./KeyboardShortcutsDialog.tsx";
 export { LoadingRows, type LoadingRowsProps } from "./LoadingRows.tsx";
+export {
+  actorLabel,
+  filterMentionCandidates,
+  findAtMention,
+  type MentionActor,
+  type MentionAgent,
+  type MentionHuman,
+  mentionToken,
+  nextMentionSelection,
+} from "./mentions.ts";
 export {
   type OverlayControls,
   OverlayDialog,
@@ -63,3 +95,17 @@ export {
   type StatusPillProps,
   type StatusPillTone,
 } from "./StatusPill.tsx";
+export {
+  formatUsdMicros,
+  TelemetryFacts,
+  TelemetryInline,
+  type TelemetryProps,
+} from "./telemetry.tsx";
+export {
+  type DeadlineStatus,
+  formatDeadlineStatus,
+  relativeCountdown,
+  relativeTime,
+  timeAgo,
+  timeLeft,
+} from "./time.ts";

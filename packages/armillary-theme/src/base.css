@@ -366,6 +366,15 @@
   min-inline-size: 0;
 }
 
+/* Harness / agent avatar surface */
+[data-harness-logo],
+[data-agent-avatar] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 [data-dialog-actions] {
   min-inline-size: 0;
 }
