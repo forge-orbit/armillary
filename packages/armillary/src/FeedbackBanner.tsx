@@ -8,7 +8,7 @@ export type FeedbackBannerStatus = "info" | "warning" | "error" | "success";
 export interface FeedbackBannerProps {
   /**
    * Semantic banner tone:
-   * - `info`: monochrome Direction B neutral fill (`--armillary-recessed` / `--armillary-text`)
+   * - `info`: monochrome Armillary neutral fill (`--armillary-recessed` / `--armillary-text`)
    * - `warning`: amber attention tokens (`--armillary-attention-*`)
    * - `error`: red error tokens (`--armillary-error*`)
    * - `success`: green success tokens (`--armillary-success*`)
@@ -41,10 +41,10 @@ export interface FeedbackBannerProps {
 }
 
 /**
- * Direction B wrapper over Astryx `Banner`. Scopes `--color-info*`,
+ * Armillary wrapper over Astryx `Banner`. Scopes `--color-info*`,
  * `--color-warning*`, `--color-error*`, and `--color-success*` custom
- * properties so `info` stays monochrome neutral (never neutralTheme's blue)
- * while `warning`, `error`, and `success` use Direction B semantic tokens.
+ * properties so `info` stays monochrome neutral while `warning`, `error`,
+ * and `success` use Armillary semantic tokens.
  */
 export function FeedbackBanner({
   status,

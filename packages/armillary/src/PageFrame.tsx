@@ -2,7 +2,7 @@ import { Stack, type StackProps } from "@astryxdesign/core/Stack";
 import type { ElementType, ReactNode } from "react";
 
 /**
- * Width constraints for Direction B page layouts:
+ * Width constraints for Armillary page layouts:
  * - `reading`: 760px (`47.5rem`) inner content column for personal navigation and account settings.
  * - `detail`: 960px (`60rem`) inner content column for project, workspace, and admin views.
  * - `wide`: full sheet width minus responsive horizontal gutter for boards, issue detail, and dense tables.

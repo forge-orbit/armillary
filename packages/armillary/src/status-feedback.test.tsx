@@ -106,7 +106,7 @@ describe("DenseRowList and DenseRow", () => {
     const html = renderToStaticMarkup(
       <DenseRowList label="Project issues" hasOuterBorder>
         <DenseRow
-          leading={<Text type="code">OJ-68</Text>}
+          leading={<Text type="code">ARM-8</Text>}
           title="Wire Cmd+K palette"
           description="Keyboard-first navigation"
           meta={<StatusPill status="in_progress" />}
@@ -134,7 +134,7 @@ describe("DenseRowList and DenseRow", () => {
 });
 
 describe("FeedbackBanner and ToastActionButton", () => {
-  it("renders all four semantic statuses with Direction B scoping attributes", () => {
+  it("renders all four semantic statuses with Armillary scoping attributes", () => {
     const statuses: FeedbackBannerStatus[] = ["info", "warning", "error", "success"];
     for (const status of statuses) {
       const html = renderToStaticMarkup(

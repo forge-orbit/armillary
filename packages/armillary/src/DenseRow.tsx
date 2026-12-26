@@ -13,9 +13,8 @@ export interface DenseRowListProps {
 }
 
 /**
- * Unboxed Direction B row list. Keeps dense issue, inbox, and run lists flat
- * with hairline dividers rather than wrapping each row or list in a `Card`
- * (see `apps/web/AGENTS.md`).
+ * Unboxed Armillary row list. Keeps dense lists flat with hairline dividers
+ * rather than wrapping each row or list in a `Card`.
  */
 export function DenseRowList({
   label,
@@ -38,7 +37,7 @@ export function DenseRowList({
 }
 
 export interface DenseRowProps {
-  /** Optional leading visual (issue key, checkbox, status icon, avatar, or `AgentLogo`). */
+  /** Optional leading visual (issue key, checkbox, status icon, or avatar). */
   leading?: ReactNode;
   /** Primary row title (text or link). */
   title: ReactNode;
@@ -50,7 +49,7 @@ export interface DenseRowProps {
   trailing?: ReactNode;
   /** Highlights the row with a recessed hover surface on pointer devices. */
   isInteractive?: boolean;
-  /** Marks the row as selected with the Direction B subtle wash. */
+  /** Marks the row as selected with Armillary's subtle wash. */
   isSelected?: boolean;
   /** Adds a subtle amber leading rail for rows awaiting human input. */
   isAttention?: boolean;

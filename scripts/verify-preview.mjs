@@ -72,9 +72,12 @@ try {
     { width: 1440, height: 900, scheme: "dark", hasTouch: false, shot: "t02-dark-1440.png" },
     { width: 1440, height: 900, scheme: "light", hasTouch: true },
     { width: 820, height: 1024, scheme: "light", hasTouch: true },
+    { width: 820, height: 1024, scheme: "dark", hasTouch: true },
+    { width: 390, height: 844, scheme: "light", hasTouch: true },
     { width: 390, height: 844, scheme: "dark", hasTouch: false },
     { width: 390, height: 844, scheme: "dark", hasTouch: true, shot: "t02-dark-390.png" },
     { width: 320, height: 740, scheme: "light", hasTouch: true, shot: "t02-light-320.png" },
+    { width: 320, height: 740, scheme: "dark", hasTouch: true },
   ];
 
   for (const entry of matrix) {

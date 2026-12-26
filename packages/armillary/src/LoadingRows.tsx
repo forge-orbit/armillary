@@ -19,7 +19,7 @@ export interface LoadingRowsProps {
 }
 
 /**
- * Dense, unboxed skeleton rows matching Direction B list rhythm.
+ * Dense, unboxed skeleton rows matching Armillary list rhythm.
  * Uses Astryx `Skeleton` inside a `Stack` with optional hairline dividers (never card-wrapped).
  */
 export function LoadingRows({

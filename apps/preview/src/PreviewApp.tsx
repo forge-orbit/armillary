@@ -223,40 +223,38 @@ export function PreviewApp() {
         <Section>
           <Stack gap={3}>
             <Heading level={2}>Dense rows</Heading>
-            <Card padding={0}>
-              <DenseRowList label="Sample dense rows" hasOuterBorder={false}>
-                <DenseRow
-                  isInteractive
-                  leading={<StatusPill status="review" />}
-                  title="ARM-8 · Extract layout, status, priority, and feedback components"
-                  description="Compact unboxed row with hairline divider"
-                  meta={<PriorityBadge priority="high" />}
-                  trailing={
-                    <Button
-                      label="Inspect"
-                      variant="secondary"
-                      data-preview-action=""
-                      onClick={triggerToast}
-                    />
-                  }
-                />
-                <DenseRow
-                  isAttention
-                  leading={<StatusPill status="needs_input" />}
-                  title="StressIdentifierWithoutSpaces_2026_12_26_ArmillaryThemeTokenExtractionVerificationRecord"
-                  description="https://example.com/very/long/nested/path/that/must/wrap/cleanly/on-320px-screens"
-                  meta={<PriorityBadge priority="urgent" />}
-                  trailing={
-                    <Button
-                      label="Review"
-                      variant="secondary"
-                      data-preview-action=""
-                      onClick={triggerToast}
-                    />
-                  }
-                />
-              </DenseRowList>
-            </Card>
+            <DenseRowList label="Sample dense rows" hasOuterBorder>
+              <DenseRow
+                isInteractive
+                leading={<StatusPill status="review" />}
+                title="ARM-8 · Extract layout, status, priority, and feedback components"
+                description="Compact unboxed row with hairline divider"
+                meta={<PriorityBadge priority="high" />}
+                trailing={
+                  <Button
+                    label="Inspect"
+                    variant="secondary"
+                    data-preview-action=""
+                    onClick={triggerToast}
+                  />
+                }
+              />
+              <DenseRow
+                isAttention
+                leading={<StatusPill status="needs_input" />}
+                title="StressIdentifierWithoutSpaces_2026_12_26_ArmillaryThemeTokenExtractionVerificationRecord"
+                description="https://example.com/very/long/nested/path/that/must/wrap/cleanly/on-320px-screens"
+                meta={<PriorityBadge priority="urgent" />}
+                trailing={
+                  <Button
+                    label="Review"
+                    variant="secondary"
+                    data-preview-action=""
+                    onClick={triggerToast}
+                  />
+                }
+              />
+            </DenseRowList>
           </Stack>
         </Section>
 

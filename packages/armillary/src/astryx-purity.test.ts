@@ -155,7 +155,7 @@ describe("Armillary Astryx purity guardrails", () => {
     const offenders: string[] = [];
     for (const file of tsxFiles(srcDir)) {
       const text = readFileSync(file, "utf8");
-      for (const match of text.matchAll(/\btoast\s*\(/g)) {
+      for (const match of text.matchAll(/\b(?:showToast|toast)\s*\(/g)) {
         const at = match.index ?? 0;
         const call = callText(text, at + match[0].length - 1);
         if (containsLinkTag(call)) {
