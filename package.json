@@ -1,0 +1,36 @@
+{
+  "name": "armillary",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs",
+    "theme:build": "pnpm --filter @forge-orbit/armillary-theme run theme:build",
+    "build": "pnpm --filter @forge-orbit/armillary-theme build && pnpm --filter @forge-orbit/armillary build && pnpm --filter @forge-orbit/armillary-preview build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "oxlint --type-aware",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "doctor": "pnpm astryx doctor --built packages/armillary/src && pnpm astryx doctor --built apps/preview/src",
+    "verify:browser": "node scripts/verify-preview.mjs",
+    "check": "pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm test && pnpm doctor"
+  },
+  "devDependencies": {
+    "@astryxdesign/cli": "0.7.16",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "oxfmt": "0.79.0",
+    "oxlint": "1.94.0",
+    "oxlint-tsgolint": "7.0.2007",
+    "playwright": "^1.59.0",
+    "typescript": "7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

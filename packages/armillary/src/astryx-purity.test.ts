@@ -1,0 +1,169 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { scanBuilt } from "../../../node_modules/@astryxdesign/cli/api/doctor/built-checks.mjs";
+
+type BuiltFinding = {
+  category: string;
+  file: string;
+  line: number;
+  message: string;
+};
+
+const srcDir = fileURLToPath(new URL(".", import.meta.url));
+
+function tsxFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return tsxFiles(path);
+    return entry.isFile() && entry.name.endsWith(".tsx") ? [path] : [];
+  });
+}
+
+function openingTag(text: string, start: number): string {
+  let braces = 0;
+  let quote: string | null = null;
+  for (let i = start; i < text.length; i++) {
+    const char = text[i];
+    if (quote) {
+      if (char === "\\") {
+        i++;
+        continue;
+      }
+      if (char === quote) quote = null;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      continue;
+    }
+    if (char === "{") braces++;
+    if (char === "}" && braces > 0) braces--;
+    if (char === ">" && braces === 0) return text.slice(start, i + 1);
+  }
+  return text.slice(start);
+}
+
+function literalProps(tag: string): string {
+  let braces = 0;
+  let quote: string | null = null;
+  let out = "";
+  for (let i = 0; i < tag.length; i++) {
+    const char = tag[i];
+    if (quote) {
+      out += char;
+      if (char === "\\") {
+        out += tag[++i] ?? "";
+      } else if (char === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (char === '"' || char === "'") quote = char;
+    if (char === "{") braces++;
+    if (char === "}") braces--;
+    out += braces > 0 ? " " : char;
+  }
+  return out;
+}
+
+function callText(text: string, openParen: number): string {
+  let depth = 0;
+  let quote: string | null = null;
+  let lineComment = false;
+  let blockComment = false;
+  for (let i = openParen; i < text.length; i++) {
+    const char = text[i];
+    const next = text[i + 1];
+    if (lineComment) {
+      if (char === "\n") lineComment = false;
+      continue;
+    }
+    if (blockComment) {
+      if (char === "*" && next === "/") {
+        blockComment = false;
+        i++;
+      }
+      continue;
+    }
+    if (quote) {
+      if (char === "\\") {
+        i++;
+      } else if (char === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (char === "/" && next === "/") {
+      lineComment = true;
+      i++;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      blockComment = true;
+      i++;
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") {
+      quote = char;
+      continue;
+    }
+    if (char === "(") depth++;
+    if (char === ")") {
+      depth--;
+      if (depth === 0) return text.slice(openParen, i + 1);
+    }
+  }
+  return text.slice(openParen);
+}
+
+function containsLinkTag(text: string): boolean {
+  for (const match of text.matchAll(/<([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)(?=[\s/>])/g)) {
+    if (match[1]?.split(".").at(-1)?.endsWith("Link")) return true;
+  }
+  return false;
+}
+
+describe("Armillary Astryx purity guardrails", () => {
+  it("has zero built-astryx-purity findings across packages/armillary/src", () => {
+    const { findings } = scanBuilt(srcDir, [
+      "@astryxdesign/core",
+      "@astryxdesign/theme-neutral",
+    ]) as { findings: BuiltFinding[] };
+    expect(findings).toEqual([]);
+  });
+
+  it("wraps Button and IconButton icon props in <Icon>", () => {
+    const offenders: string[] = [];
+    const tags = /<(?:Button|IconButton)(?=[\s/>])/g;
+    const bareIcon = /\bicon\s*=\s*(?:"[^"]*"|'[^']*')/;
+    for (const file of tsxFiles(srcDir)) {
+      const text = readFileSync(file, "utf8");
+      for (const match of text.matchAll(tags)) {
+        const at = match.index ?? 0;
+        if (bareIcon.test(literalProps(openingTag(text, at)))) {
+          const line = text.slice(0, at).split("\n").length;
+          offenders.push(`${file}:${line}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("keeps raw Link out of toast content", () => {
+    const offenders: string[] = [];
+    for (const file of tsxFiles(srcDir)) {
+      const text = readFileSync(file, "utf8");
+      for (const match of text.matchAll(/\b(?:showToast|toast)\s*\(/g)) {
+        const at = match.index ?? 0;
+        const call = callText(text, at + match[0].length - 1);
+        if (containsLinkTag(call)) {
+          const line = text.slice(0, at).split("\n").length;
+          offenders.push(`${file}:${line}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});

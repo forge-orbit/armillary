@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "ignorePatterns": [
+    "**/dist/**",
+    "README.md",
+    ".agents/**",
+    "packages/armillary-theme/src/theme/armillary.css",
+    "packages/armillary-theme/src/theme/armillary.fonts.css",
+    "packages/armillary-theme/src/theme/armillary.js",
+    "packages/armillary-theme/src/theme/armillary*.d.ts",
+    "packages/armillary-theme/src/theme/armillaryTheme.doc.mjs"
+  ]
+}

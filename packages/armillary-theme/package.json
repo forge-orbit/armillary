@@ -1,0 +1,31 @@
+{
+  "name": "@forge-orbit/armillary-theme",
+  "version": "0.1.0",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./theme.css": "./dist/theme/armillary.css",
+    "./base.css": "./dist/base.css"
+  },
+  "scripts": {
+    "theme:build": "node ../../node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs theme build src/theme/armillaryTheme.ts",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@astryxdesign/core": "0.7.16",
+    "@astryxdesign/theme-neutral": "0.7.16",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@stylexjs/stylex": "0.19.2"
+  }
+}

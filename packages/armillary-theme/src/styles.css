@@ -1,0 +1,8 @@
+@layer reset, armillary-base, astryx-base, astryx-theme;
+
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/manrope";
+@import "./theme/armillary.css";
+@import "./base.css";

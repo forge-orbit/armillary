@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" data-astryx-theme="armillary">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <style>
+      @layer reset, armillary-base, astryx-base, astryx-theme;
+    </style>
+    <script>
+      try {
+        const appearance = localStorage.getItem("armillary.appearance");
+        if (appearance === "light" || appearance === "dark") {
+          document.documentElement.dataset.theme = appearance;
+        }
+      } catch {
+        // The browser's color scheme still applies when storage is unavailable.
+      }
+    </script>
+    <link rel="icon" type="image/svg+xml" href="../../assets/armillary-mark.svg" />
+    <title>Armillary Preview</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "@forge-orbit/armillary-preview",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@astryxdesign/core": "0.7.16",
+    "@forge-orbit/armillary": "workspace:*",
+    "@forge-orbit/armillary-theme": "workspace:*",
+    "lucide-react": "1.76.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}
