@@ -366,9 +366,8 @@
   min-inline-size: 0;
 }
 
-/* Harness / agent avatar surface */
-[data-harness-logo],
-[data-agent-avatar] {
+/* Harness logo surface */
+[data-harness-logo] {
   display: inline-flex;
   align-items: center;
   justify-content: center;

@@ -317,6 +317,7 @@ export function PreviewApp() {
                 value={samplePassword}
                 onChange={setSamplePassword}
                 label="Current password"
+                data-preview-control=""
               />
               <TextAreaField
                 label="Notes"
@@ -340,7 +341,7 @@ export function PreviewApp() {
                   actor={{ humanId: "h1", displayName: "Grace Hopper", avatarUrl: null }}
                 />
                 <ActorAvatar actor={{ agentId: "a1", displayName: "Codex Worker" }} />
-                <AgentAvatar name="Claude Reviewer" size={24} />
+                <AgentAvatar name="Claude Reviewer" harness="claude-code" size={24} />
               </Stack>
               <Stack direction="horizontal" gap={3} wrap="wrap" align="center">
                 {SAMPLE_HARNESSES.map((harness) => {

@@ -48,6 +48,14 @@ export function AppearanceProvider({
       const initial = document.documentElement.dataset.theme;
       if (initial === "light" || initial === "dark") return initial;
     }
+    if (typeof window !== "undefined") {
+      try {
+        const stored = window.localStorage.getItem(storageKey);
+        if (stored === "light" || stored === "dark") return stored;
+      } catch {
+        // Ignore storage errors in restricted contexts.
+      }
+    }
     return "system";
   });
 

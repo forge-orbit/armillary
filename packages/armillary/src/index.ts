@@ -102,10 +102,17 @@ export {
   type TelemetryProps,
 } from "./telemetry.tsx";
 export {
+  clockTime,
   type DeadlineStatus,
+  formatCompactDateTime,
+  formatDateTime,
   formatDeadlineStatus,
+  formatDuration,
+  formatFullDateTime,
+  formatShortDate,
   relativeCountdown,
   relativeTime,
   timeAgo,
   timeLeft,
+  timeSince,
 } from "./time.ts";

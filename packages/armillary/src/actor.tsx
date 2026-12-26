@@ -13,13 +13,16 @@ export type AgentActor = {
   agentId: string;
   displayName: string;
   avatarUrl?: string | null;
+  harness?: string | null;
 };
 
 export type Actor = HumanActor | AgentActor;
 
 /** Render the avatar for a mixed Human-or-Agent actor union. */
 export function ActorAvatar({ actor }: { actor: Actor }) {
-  if (actor.agentId != null) return <AgentAvatar name={actor.displayName} size={16} />;
+  if (actor.agentId != null) {
+    return <AgentAvatar name={actor.displayName} harness={actor.harness} size={16} />;
+  }
   return (
     <HumanAvatar
       name={actor.displayName}
