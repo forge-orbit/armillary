@@ -360,6 +360,68 @@
   border-block-start: 1px solid var(--armillary-border);
 }
 
+/* Markdown & Mermaid */
+[data-markdown] :where(table) {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+[data-markdown] :where(th, td) {
+  padding: var(--spacing-1-5) var(--spacing-2);
+  border: 1px solid var(--armillary-border);
+  text-align: start;
+}
+
+[data-markdown] :where(ul) {
+  list-style-type: disc;
+  padding-inline-start: var(--spacing-5);
+}
+
+[data-markdown] :where(ol) {
+  list-style-type: decimal;
+  padding-inline-start: var(--spacing-6);
+}
+
+[data-markdown] :where(ul:has(> li > input[type="checkbox"])) {
+  list-style-type: none;
+  padding-inline-start: var(--spacing-1);
+}
+
+[data-mermaid] svg {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+/* Plan steps list */
+[data-plan-steps] {
+  min-inline-size: 0;
+}
+
+[data-plan-steps-progress="active"] {
+  --color-accent: var(--armillary-agent);
+}
+
+[data-plan-steps-progress="complete"] {
+  --color-success: var(--armillary-success);
+}
+
+[data-plan-step-icon] {
+  display: inline-flex;
+  color: var(--armillary-muted);
+}
+
+[data-plan-step-icon="now"],
+[data-plan-step-status="now"] {
+  color: var(--armillary-agent);
+}
+
+[data-plan-step-status="done"],
+[data-plan-step-status="next"] {
+  color: var(--armillary-muted);
+}
+
 /* Overlays */
 [data-overlay-dialog],
 [data-overlay-drawer] {

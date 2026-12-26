@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DenseRow, DenseRowList } from "./DenseRow.tsx";
 import { FeedbackBanner, ToastActionButton, type FeedbackBannerStatus } from "./FeedbackBanner.tsx";
+import { PlanStepsList, type PlanStep } from "./PlanStepsList.tsx";
 import {
   PRIORITY_BADGE_LABELS,
   PRIORITY_BADGE_LEVELS,
@@ -98,6 +99,63 @@ describe("PriorityBadge", () => {
 
     const blank = renderToStaticMarkup(<PriorityBadge priority="low" label="" />);
     expect(blank).toContain("Low");
+  });
+});
+
+describe("PlanStepsList", () => {
+  it("handles null, undefined, and empty arrays cleanly", () => {
+    expect(renderToStaticMarkup(<PlanStepsList steps={null} />)).toBe("");
+    expect(renderToStaticMarkup(<PlanStepsList steps={undefined} />)).toBe("");
+    expect(renderToStaticMarkup(<PlanStepsList steps={[]} />)).toBe("");
+
+    const emptyWithText = renderToStaticMarkup(
+      <PlanStepsList steps={null} emptyText="No plan reported yet." variant="card" />,
+    );
+    expect(emptyWithText).toContain('data-plan-steps-empty=""');
+    expect(emptyWithText).toContain("No plan reported yet.");
+    expect(emptyWithText).toContain("astryx-card");
+  });
+
+  it("renders done, now, and next steps with counts, progress bar, and aria-current", () => {
+    const steps: PlanStep[] = [
+      { title: "Read the issue and palette spec", status: "done" },
+      { title: "Add Cmd+K shell and focus handling", status: "done" },
+      { title: "Run keyboard tests", status: "now" },
+      { title: "Open pull request", status: "next" },
+    ];
+
+    const html = renderToStaticMarkup(<PlanStepsList steps={steps} />);
+    expect(html).toContain('data-plan-steps=""');
+    expect(html).toContain('data-complete="false"');
+    expect(html).toContain("Plan · 2 of 4 steps");
+    expect(html).toContain("2/4");
+    expect(html).toContain('data-plan-steps-progress="active"');
+    expect(html).toContain('data-plan-step="done"');
+    expect(html).toContain('data-plan-step="now"');
+    expect(html).toContain('data-plan-step="next"');
+    expect(html).toContain('aria-current="step"');
+    expect(html).toContain('data-plan-step-icon="now"');
+    expect(html).toContain('data-plan-step-status="done"');
+    expect(html).toContain('data-plan-step-status="now"');
+    expect(html).toContain('data-plan-step-status="next"');
+    expect(html).toContain("Read the issue and palette spec");
+    expect(html).toContain("Run keyboard tests");
+    expect(html).toContain("Open pull request");
+    expect(html).not.toContain("astryx-card");
+  });
+
+  it("marks single completed step as singular complete and supports card variant", () => {
+    const html = renderToStaticMarkup(
+      <PlanStepsList
+        steps={[{ title: "Ship patch", status: "done" }]}
+        variant="card"
+        showProgressBar={false}
+      />,
+    );
+    expect(html).toContain("astryx-card");
+    expect(html).toContain("Plan · 1 of 1 step");
+    expect(html).toContain('data-complete="true"');
+    expect(html).not.toContain("data-plan-steps-progress");
   });
 });
 

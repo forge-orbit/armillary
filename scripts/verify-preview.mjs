@@ -68,15 +68,15 @@ try {
   browser = await chromium.launch(executablePath ? { executablePath } : {});
 
   const matrix = [
-    { width: 1440, height: 900, scheme: "light", hasTouch: false, shot: "t04-light-1440.png" },
-    { width: 1440, height: 900, scheme: "dark", hasTouch: false, shot: "t04-dark-1440.png" },
+    { width: 1440, height: 900, scheme: "light", hasTouch: false, shot: "t05-light-1440.png" },
+    { width: 1440, height: 900, scheme: "dark", hasTouch: false, shot: "t05-dark-1440.png" },
     { width: 1440, height: 900, scheme: "light", hasTouch: true },
     { width: 820, height: 1024, scheme: "light", hasTouch: true },
     { width: 820, height: 1024, scheme: "dark", hasTouch: true },
     { width: 390, height: 844, scheme: "light", hasTouch: true },
     { width: 390, height: 844, scheme: "dark", hasTouch: false },
-    { width: 390, height: 844, scheme: "dark", hasTouch: true, shot: "t04-dark-390.png" },
-    { width: 320, height: 740, scheme: "light", hasTouch: true, shot: "t04-light-320.png" },
+    { width: 390, height: 844, scheme: "dark", hasTouch: true, shot: "t05-dark-390.png" },
+    { width: 320, height: 740, scheme: "light", hasTouch: true, shot: "t05-light-320.png" },
     { width: 320, height: 740, scheme: "dark", hasTouch: true },
   ];
 
@@ -99,6 +99,7 @@ try {
 
     await page.goto(baseUrl, { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Armillary Preview" }).waitFor();
+    await page.locator("[data-mermaid] svg").waitFor({ state: "visible", timeout: 10_000 });
     await page.evaluate(() => document.fonts.ready);
 
     const expectedRem = entry.hasTouch ? undefined : 2;

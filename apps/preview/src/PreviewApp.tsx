@@ -24,11 +24,13 @@ import {
   HumanAvatar,
   KeyboardShortcutsDialog,
   LoadingRows,
+  Markdown,
   OverlayDialog,
   OverlayDialogActions,
   OverlayDrawer,
   PageFrame,
   PageHeader,
+  PlanStepsList,
   PRIORITY_BADGE_LEVELS,
   PriorityBadge,
   STATUS_PILL_KINDS,
@@ -44,6 +46,76 @@ import {
 } from "@forge-orbit/armillary";
 import { Inbox, Keyboard, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
+
+const SAMPLE_STEPS = [
+  {
+    title: "Extract Armillary theme tokens",
+    status: "done" as const,
+  },
+  {
+    title:
+      "Decouple Markdown and Mermaid rendering from TanStack Query while wrapping long step descriptions cleanly on narrow mobile panels",
+    status: "now" as const,
+  },
+  {
+    title: "Verify Mermaid diagrams across light and dark appearances",
+    status: "next" as const,
+  },
+];
+
+const SAMPLE_MARKDOWN = `### Release note summary
+
+See ARM-8 and @codex for the extraction checklist, or review the very long reference link at https://github.com/forge-orbit/armillary/issues/8?tab=overview&view=expanded-verification-checklist.
+
+![blocked external hotlink](https://evil.example/tracker.png)
+
+\`\`\`ts
+export const themeSlug = "armillary";
+\`\`\`
+
+| Package | Role | Coupling |
+| --- | --- | --- |
+| @forge-orbit/armillary-theme | Astryx theme and CSS tokens | Zero app deps |
+| @forge-orbit/armillary | Reusable UI primitives | Router & data agnostic |
+
+- [x] Theme contrast verified (WCAG AA)
+- [ ] Domain components (Tickets 06 & 07)
+
+\`\`\`mermaid
+flowchart LR
+  A["Astryx"] --> T["armillary-theme"]
+  A --> C["armillary"]
+  T --> C
+  C --> P["Preview"]
+\`\`\`
+`;
+
+const SAMPLE_ISSUES = [
+  {
+    id: "00000000-0000-4000-8000-000000000008",
+    number: 8,
+    identifier: "ARM-8",
+    title: "Extract Orrery theme and reusable Armillary components",
+  },
+];
+
+const SAMPLE_MENTIONS = [
+  {
+    type: "agent" as const,
+    id: "agent-codex",
+    slug: "codex",
+    name: "Codex Worker",
+    avatarUrl: null,
+  },
+  {
+    type: "human" as const,
+    id: "human-ada",
+    handle: "ada",
+    email: "ada@example.com",
+    displayName: "Ada Lovelace",
+    avatarUrl: null,
+  },
+];
 
 const SAMPLE_HARNESSES = [
   "claude-code",
@@ -106,7 +178,7 @@ export function PreviewApp() {
         ]}
         title="Armillary Preview"
         badge="v0.1.0"
-        statusToken={<StatusPill status="active_agent" label="Ticket 04" />}
+        statusToken={<StatusPill status="active_agent" label="Ticket 05" />}
         subtitle="Showcasing layout, status, feedback, overlays, form fields, identity, telemetry, and formatting Armillary Components."
         hasDivider
         actions={
@@ -245,6 +317,8 @@ export function PreviewApp() {
               }
             />
           </DenseRowList>
+          <PlanStepsList steps={SAMPLE_STEPS} heading="Extraction plan" variant="card" />
+          <PlanStepsList steps={[]} emptyText="No active plan steps yet." variant="card" />
         </Stack>
       </Section>
 
@@ -364,6 +438,17 @@ export function PreviewApp() {
         </Stack>
       </Section>
 
+      <Section>
+        <Stack gap={3}>
+          <Heading level={2}>Markdown &amp; Mermaid</Heading>
+          <Card padding={4}>
+            <Markdown issueRefs={SAMPLE_ISSUES} mentionActors={SAMPLE_MENTIONS}>
+              {SAMPLE_MARKDOWN}
+            </Markdown>
+          </Card>
+        </Stack>
+      </Section>
+
       <OverlayDialog
         isOpen={cleanDialogOpen}
         onOpenChange={setCleanDialogOpen}
@@ -436,6 +521,7 @@ export function PreviewApp() {
           <Text as="p" display="block" type="body" color="secondary">
             Headers and footers remain pinned while the body content scrolls independently.
           </Text>
+          <PlanStepsList steps={SAMPLE_STEPS} heading="Inspector steps" />
         </Stack>
       </OverlayDrawer>
 

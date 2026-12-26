@@ -20,7 +20,10 @@
   "dependencies": {
     "@astryxdesign/core": "0.7.16",
     "@forge-orbit/armillary-theme": "workspace:*",
-    "lucide-react": "1.76.0"
+    "lucide-react": "1.76.0",
+    "mermaid": "^12.3.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
   },
   "peerDependencies": {
     "react": "^19.0.0",
