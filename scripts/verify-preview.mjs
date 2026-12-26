@@ -68,15 +68,15 @@ try {
   browser = await chromium.launch(executablePath ? { executablePath } : {});
 
   const matrix = [
-    { width: 1440, height: 900, scheme: "light", hasTouch: false, shot: "t05-light-1440.png" },
-    { width: 1440, height: 900, scheme: "dark", hasTouch: false, shot: "t05-dark-1440.png" },
+    { width: 1440, height: 900, scheme: "light", hasTouch: false, shot: "t06-light-1440.png" },
+    { width: 1440, height: 900, scheme: "dark", hasTouch: false, shot: "t06-dark-1440.png" },
     { width: 1440, height: 900, scheme: "light", hasTouch: true },
     { width: 820, height: 1024, scheme: "light", hasTouch: true },
     { width: 820, height: 1024, scheme: "dark", hasTouch: true },
     { width: 390, height: 844, scheme: "light", hasTouch: true },
     { width: 390, height: 844, scheme: "dark", hasTouch: false },
-    { width: 390, height: 844, scheme: "dark", hasTouch: true, shot: "t05-dark-390.png" },
-    { width: 320, height: 740, scheme: "light", hasTouch: true, shot: "t05-light-320.png" },
+    { width: 390, height: 844, scheme: "dark", hasTouch: true, shot: "t06-dark-390.png" },
+    { width: 320, height: 740, scheme: "light", hasTouch: true, shot: "t06-light-320.png" },
     { width: 320, height: 740, scheme: "dark", hasTouch: true },
   ];
 
@@ -101,6 +101,22 @@ try {
     await page.getByRole("heading", { name: "Armillary Preview" }).waitFor();
     await page.locator("[data-mermaid] svg").waitFor({ state: "visible", timeout: 10_000 });
     await page.evaluate(() => document.fonts.ready);
+
+    // Ensure all 13 bundled agent logo images rendered cleanly.
+    const logoCheck = await page.evaluate(() => {
+      const imgs = [...document.querySelectorAll("[data-agent-logo-img]")];
+      const broken = imgs
+        .filter(
+          (img) => !(img instanceof HTMLImageElement) || !img.complete || img.naturalWidth === 0,
+        )
+        .map((img) => img.getAttribute("data-agent-logo-key"));
+      return { total: imgs.length, broken };
+    });
+    if (logoCheck.total < 13 || logoCheck.broken.length > 0) {
+      failures.push(
+        `${entry.scheme} ${entry.width}x${entry.height}: agent logos total=${logoCheck.total} broken=${JSON.stringify(logoCheck.broken)}`,
+      );
+    }
 
     const expectedRem = entry.hasTouch ? undefined : 2;
     const actionReport = await page.evaluate(measure, {
@@ -213,6 +229,51 @@ try {
   console.log(
     "[interactive] overlays, dirty discard guard, focus return, and keyboard shortcuts passed",
   );
+
+  // Ticket 06: SendBackDialog empty confirm disabled, dirty discard guard, and submit.
+  await page.getByRole("button", { name: "Open send-back dialog" }).click();
+  const sendBackDialog = page.getByRole("dialog", { name: /Send ARM-9 back for changes/i });
+  await sendBackDialog.waitFor({ timeout: 3000 });
+  const sendBackSubmit = sendBackDialog.getByRole("button", { name: "Send back" });
+  if (!(await sendBackSubmit.isDisabled())) {
+    failures.push("SendBackDialog submit button should be disabled when feedback is empty");
+  }
+  await sendBackDialog.getByLabel(/Feedback/i).fill("Dark mode logo plate looks crisp.");
+  await page.keyboard.press("Escape");
+  await page.getByText(/Discard send-back feedback\?/i).waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await page.getByText(/Discard send-back feedback\?/i).waitFor({ state: "hidden" });
+  await sendBackSubmit.click();
+  await sendBackDialog.waitFor({ state: "hidden" });
+  await page
+    .getByText(/Last feedback: Dark mode logo plate looks crisp\./i)
+    .waitFor({ timeout: 3000 });
+  console.log("[interactive] SendBackDialog dirty guard & submit passed");
+
+  // Ticket 06: KnowledgeTagsInput validation, add, and remove.
+  const tagsSection = page.locator("[data-knowledge-tags-input]").first();
+  const tagsInput = tagsSection.locator("#preview-knowledge-tags");
+  await tagsInput.fill("Bad_Tag");
+  await tagsSection.getByRole("button", { name: "Add tag" }).click();
+  await tagsSection.getByText(/Use a lowercase slug tag/i).waitFor({ timeout: 3000 });
+  await tagsInput.fill("runbooks");
+  await tagsSection.getByRole("button", { name: "Add tag" }).click();
+  const newTagPill = tagsSection.locator('[data-knowledge-tag-pill="runbooks"]');
+  await newTagPill.waitFor({ timeout: 3000 });
+  await newTagPill.getByRole("button").click();
+  await newTagPill.waitFor({ state: "hidden" });
+  console.log("[interactive] KnowledgeTagsInput add/validate/remove passed");
+
+  // Ticket 06: IssueFilterBar scope change and reset.
+  await page.locator('[data-issue-scope="review"]').click();
+  await page.getByRole("button", { name: "Reset" }).click();
+  const allPressed = await page.locator('[data-issue-scope="all"]').getAttribute("aria-pressed");
+  if (allPressed !== "true") {
+    failures.push(
+      `Expected IssueFilterBar 'all' scope aria-pressed=true after reset, got '${allPressed}'`,
+    );
+  }
+  console.log("[interactive] IssueFilterBar scope change & reset passed");
 
   for (const [radioName, expectedAttr, expectedStored] of [
     ["Dark", "dark", "dark"],

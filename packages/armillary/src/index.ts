@@ -1,4 +1,19 @@
 export { type Actor, ActorAvatar, type AgentActor, type HumanActor } from "./actor.tsx";
+export { AgentBadge, type AgentBadgeProps } from "./AgentBadge.tsx";
+export {
+  AgentLogo,
+  type AgentLogoFallback,
+  type AgentLogoProps,
+  type AgentLogoSize,
+} from "./AgentLogo.tsx";
+export {
+  AGENT_LOGO_KEYS,
+  agentLogoAssets,
+  type AgentLogoKey,
+  agentLogoLabels,
+  agentMonogram,
+  resolveAgentLogoKey,
+} from "./agent-logos.ts";
 export {
   type Appearance,
   AppearancePicker,
@@ -31,9 +46,58 @@ export {
 } from "./harness.tsx";
 export { hermesLogoPaths } from "./hermes-logo.ts";
 export {
+  buildIssueFilterConfig,
+  countIssueScopes,
+  type FilterableIssue,
+  filterAndSortIssues,
+  ISSUE_SORT_OPTIONS,
+  type IssueFilterActor,
+  type IssueScopeCounts,
+  type IssueSortKey,
+  type IssueStatusScope,
+} from "./issue-filter.ts";
+export { IssueFilterBar, type IssueFilterBarProps } from "./IssueFilterBar.tsx";
+export { IssueLabels, type IssueLabelsProps } from "./IssueLabels.tsx";
+export {
+  IssueMentionTextArea,
+  type IssueMentionTextAreaProps,
+  type MentionableIssue,
+  type UploadedAttachment,
+} from "./IssueMentionTextArea.tsx";
+export {
+  ISSUE_SORT_STEP,
+  isIssuePriority,
+  IssuePriorityControls,
+  type IssuePriorityControlsProps,
+  midpointWithinGroup,
+  PRIORITY_LABELS,
+} from "./IssuePriorityControls.tsx";
+export { isIssueStatus, ISSUE_STATUS_VALUES, issueStatusLabels } from "./issue-status.ts";
+export {
   KeyboardShortcutsDialog,
   type KeyboardShortcutsDialogProps,
 } from "./KeyboardShortcutsDialog.tsx";
+export {
+  isValidKnowledgeTag,
+  KNOWLEDGE_TAG_PATTERN,
+  KnowledgeTagsInput,
+  type KnowledgeTagsInputProps,
+  MAX_KNOWLEDGE_TAGS,
+  parseKnowledgeTagTokens,
+} from "./KnowledgeTagsInput.tsx";
+export {
+  type LabelItem,
+  LabelPill,
+  type LabelPillProps,
+  type LabelTokenColor,
+  tokenColorForHex,
+} from "./LabelPill.tsx";
+export {
+  extractErrorStatus,
+  ResourceLoadError,
+  type ResourceLoadErrorProps,
+  type ResourceKind,
+} from "./LoadError.tsx";
 export { LoadingRows, type LoadingRowsProps } from "./LoadingRows.tsx";
 export {
   type IssueReference,
@@ -46,9 +110,11 @@ export {
   attachmentMarkdown,
   attachmentPlaceholder,
   continueListOnEnter,
+  insertAtTrigger,
   insertCode,
   insertCodeBlock,
   insertLink,
+  insertMentionTrigger,
   insertTable,
   pasteUrlOverSelection,
   prefixLines,
@@ -57,6 +123,7 @@ export {
   type TextSelectionEdit,
   wrapSelection,
 } from "./markdown-toolbar.ts";
+export { MentionMarkdown, type MentionMarkdownProps } from "./MentionMarkdown.tsx";
 export {
   actorLabel,
   filterMentionCandidates,
@@ -97,6 +164,12 @@ export {
   type PriorityBadgeTone,
 } from "./PriorityBadge.tsx";
 export {
+  SendBackDialog,
+  type SendBackDialogIssue,
+  type SendBackDialogProps,
+  sendBackDialogSubtitle,
+} from "./SendBackDialog.tsx";
+export {
   APP_SHORTCUT_GROUPS,
   type AppShortcut,
   type EditableTargetLike,
@@ -124,6 +197,13 @@ export {
   type StatusPillTone,
 } from "./StatusPill.tsx";
 export {
+  completedSubtaskCount,
+  type SubtaskItem,
+  Subtasks,
+  subtasksOf,
+  type SubtasksProps,
+} from "./Subtasks.tsx";
+export {
   formatUsdMicros,
   TelemetryFacts,
   TelemetryInline,
@@ -144,3 +224,4 @@ export {
   timeLeft,
   timeSince,
 } from "./time.ts";
+export { TitleBodyForm, type TitleBodyFormProps } from "./TitleBodyForm.tsx";

@@ -6,25 +6,40 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { Icon } from "@astryxdesign/core/Icon";
 import { Link } from "@astryxdesign/core/Link";
 import { MetadataList } from "@astryxdesign/core/MetadataList";
+import type { PowerSearchFilter } from "@astryxdesign/core/PowerSearch";
 import { Section } from "@astryxdesign/core/Section";
 import { Stack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { useToast } from "@astryxdesign/core/Toast";
 import {
   ActorAvatar,
+  AGENT_LOGO_KEYS,
   AgentAvatar,
+  AgentBadge,
+  AgentLogo,
   AppearancePicker,
   CurrentPasswordField,
   DenseRow,
   DenseRowList,
   EmptyState,
   FeedbackBanner,
+  type FilterableIssue,
   HarnessBadge,
   HarnessLogo,
   HumanAvatar,
+  IssueFilterBar,
+  IssueLabels,
+  IssuePriorityControls,
+  type IssuePriority,
+  type IssueSortKey,
+  type IssueStatusScope,
   KeyboardShortcutsDialog,
+  KnowledgeTagsInput,
+  type LabelItem,
+  LabelPill,
   LoadingRows,
   Markdown,
+  MentionMarkdown,
   OverlayDialog,
   OverlayDialogActions,
   OverlayDrawer,
@@ -33,13 +48,20 @@ import {
   PlanStepsList,
   PRIORITY_BADGE_LEVELS,
   PriorityBadge,
+  ResourceLoadError,
+  SendBackDialog,
   STATUS_PILL_KINDS,
   StatusPill,
+  type SubtaskItem,
+  Subtasks,
   TelemetryFacts,
   TelemetryInline,
   TextAreaField,
   TextField,
+  TitleBodyForm,
   ToastActionButton,
+  countIssueScopes,
+  filterAndSortIssues,
   formatDeadlineStatus,
   relativeTime,
   resolveHarnessKind,
@@ -127,6 +149,131 @@ const SAMPLE_HARNESSES = [
   "custom-harness",
 ] as const;
 
+const ALL_AGENT_LOGO_KEYS = AGENT_LOGO_KEYS;
+
+const DOMAIN_LABELS: readonly LabelItem[] = [
+  { id: "lbl-bug", name: "bug", color: "#d94848" },
+  { id: "lbl-design", name: "design-system", color: "#1f8a8a" },
+  { id: "lbl-docs", name: "docs", color: "#3b74d6" },
+  { id: "lbl-long", name: "very-long-label-for-mobile-wrap-stress-testing", color: "#7c52d9" },
+  { id: "lbl-ok", name: "ready-for-agent", color: "#2f9e66" },
+  { id: "lbl-pink", name: "ux", color: "#d6457d" },
+  { id: "lbl-orange", name: "perf", color: "#e06c2b" },
+  { id: "lbl-yellow", name: "triage", color: "#c88a1e" },
+  { id: "lbl-cyan", name: "api", color: "#2884c8" },
+  { id: "lbl-gray", name: "chore", color: "#64748b" },
+];
+
+const DOMAIN_HUMAN_ACTOR = { humanId: "human-ada", displayName: "Ada Lovelace" };
+const DOMAIN_AGENT_ACTOR = { agentId: "agent-codex", displayName: "Codex Worker" };
+
+const DOMAIN_ISSUES: readonly FilterableIssue[] = [
+  {
+    id: "dom-1",
+    number: 8,
+    identifier: "ARM-8",
+    title: "Extract Orrery theme and reusable Armillary components into dedicated packages",
+    body: "Bundle 13 static SVG logos with light-plate contrast protection.",
+    status: "in_progress",
+    priority: "urgent",
+    assignee: DOMAIN_HUMAN_ACTOR,
+    createdBy: DOMAIN_HUMAN_ACTOR,
+    labels: [DOMAIN_LABELS[1]!, DOMAIN_LABELS[4]!],
+    needsInput: false,
+    blockedByIds: [],
+    createdAt: "2026-12-20T09:00:00.000Z",
+    updatedAt: "2026-12-26T10:00:00.000Z",
+  },
+  {
+    id: "dom-2",
+    number: 9,
+    identifier: "ARM-9",
+    title:
+      "Stress-test extraordinarily long unbroken issue title token WithoutBreaksInExtremelyNarrow320pxViewportPanels",
+    body: "Verify IssueFilterBar and Subtasks wrap cleanly.",
+    status: "review",
+    priority: "high",
+    assignee: DOMAIN_AGENT_ACTOR,
+    createdBy: DOMAIN_AGENT_ACTOR,
+    labels: [DOMAIN_LABELS[0]!, DOMAIN_LABELS[3]!],
+    needsInput: true,
+    blockedByIds: ["dom-1"],
+    createdAt: "2026-12-21T11:30:00.000Z",
+    updatedAt: "2026-12-26T11:15:00.000Z",
+  },
+  {
+    id: "dom-3",
+    number: 10,
+    identifier: "ARM-10",
+    title: "Verify dark-mode logo plate contrast",
+    body: "Ensure OpenAI and opencode marks stay sharp.",
+    status: "done",
+    priority: "medium",
+    assignee: DOMAIN_HUMAN_ACTOR,
+    createdBy: DOMAIN_HUMAN_ACTOR,
+    labels: [DOMAIN_LABELS[2]!],
+    needsInput: false,
+    blockedByIds: [],
+    createdAt: "2026-12-19T08:00:00.000Z",
+    updatedAt: "2026-12-25T16:00:00.000Z",
+  },
+];
+
+const ACTIVE_SESSION_IDS = new Set(["dom-1"]);
+
+const INITIAL_SUBTASKS: readonly SubtaskItem[] = [
+  {
+    id: "sub-parent",
+    identifier: "ARM-8",
+    title: "Domain agent and issue components",
+    status: "in_progress",
+    parentIssueId: null,
+  },
+  {
+    id: "sub-1",
+    identifier: "ARM-11",
+    title: "Package 13 agent logo SVG assets",
+    status: "done",
+    parentIssueId: "sub-parent",
+  },
+  {
+    id: "sub-2",
+    identifier: "ARM-12",
+    title: "Decouple SendBackDialog and IssueFilterBar from TanStack Query and contracts",
+    status: "todo",
+    parentIssueId: "sub-parent",
+  },
+];
+
+const DOMAIN_MENTION_HUMANS = [
+  {
+    type: "human" as const,
+    id: "human-ada",
+    handle: "ada",
+    email: "ada@example.com",
+    displayName: "Ada Lovelace",
+    avatarUrl: null,
+  },
+];
+
+const DOMAIN_MENTION_AGENTS = [
+  {
+    type: "agent" as const,
+    id: "agent-codex",
+    slug: "codex",
+    name: "Codex Worker",
+    avatarUrl: null,
+  },
+];
+
+const DOMAIN_MENTION_ISSUES = DOMAIN_ISSUES.map((item) => ({
+  id: item.id,
+  number: item.number,
+  identifier: item.identifier,
+  title: item.title,
+  status: item.status,
+}));
+
 export function PreviewApp() {
   const showToast = useToast();
   const [nowMs] = useState(() => Date.now());
@@ -142,6 +289,32 @@ export function PreviewApp() {
   const [dialogTitle, setDialogTitle] = useState("Extract overlays");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+  // Ticket 06 domain preview state
+  const [filterScope, setFilterScope] = useState<IssueStatusScope>("all");
+  const [filterList, setFilterList] = useState<PowerSearchFilter[]>([]);
+  const [filterSort, setFilterSort] = useState<IssueSortKey>("priority");
+  const [attachedLabels, setAttachedLabels] = useState<readonly LabelItem[]>([
+    DOMAIN_LABELS[1]!,
+    DOMAIN_LABELS[3]!,
+  ]);
+  const [issuePriority, setIssuePriority] = useState<IssuePriority>("high");
+  const [subtaskItems, setSubtaskItems] = useState<readonly SubtaskItem[]>(INITIAL_SUBTASKS);
+  const [knowledgeTags, setKnowledgeTags] = useState<string[]>(["design-system", "tokens"]);
+  const [createMore, setCreateMore] = useState(false);
+  const [simulateConflict, setSimulateConflict] = useState(false);
+  const [sendBackOpen, setSendBackOpen] = useState(false);
+  const [lastSendBack, setLastSendBack] = useState<string | null>(null);
+  const [savedFormTitle, setSavedFormTitle] = useState<string | null>(null);
+
+  const scopeCounts = countIssueScopes(DOMAIN_ISSUES);
+  const visibleIssues = filterAndSortIssues({
+    issues: DOMAIN_ISSUES,
+    scope: filterScope,
+    filters: filterList,
+    sort: filterSort,
+    activeSessionIssueIds: ACTIVE_SESSION_IDS,
+  });
 
   const twoHoursAgo = new Date(nowMs - 2 * 60 * 60 * 1000).toISOString();
   const inThreeHours = new Date(nowMs + 3 * 60 * 60 * 1000).toISOString();
@@ -178,7 +351,7 @@ export function PreviewApp() {
         ]}
         title="Armillary Preview"
         badge="v0.1.0"
-        statusToken={<StatusPill status="active_agent" label="Ticket 05" />}
+        statusToken={<StatusPill status="active_agent" label="Ticket 06" />}
         subtitle="Showcasing layout, status, feedback, overlays, form fields, identity, telemetry, and formatting Armillary Components."
         hasDivider
         actions={
@@ -448,6 +621,261 @@ export function PreviewApp() {
           </Card>
         </Stack>
       </Section>
+
+      <Section>
+        <Stack gap={4} data-domain-showcase="">
+          <Heading level={2}>Domain: Agents, Issues &amp; Boards</Heading>
+
+          <Card padding={4}>
+            <Stack gap={3}>
+              <Heading level={3}>Agent Logos &amp; Badges (13 bundled SVGs + fallbacks)</Heading>
+              <Stack direction="horizontal" gap={2} wrap="wrap" vAlign="center">
+                {ALL_AGENT_LOGO_KEYS.map((key) => (
+                  <AgentLogo key={key} harness={key} size="md" />
+                ))}
+                <AgentLogo harness="custom-bot" size="md" />
+                <AgentLogo harness="custom-bot" fallback="icon" size="md" alt="Icon fallback" />
+              </Stack>
+              <Stack direction="horizontal" gap={3} wrap="wrap" vAlign="center">
+                <AgentLogo harness="claude-code" size="sm" />
+                <AgentLogo harness="openai" size="md" />
+                <AgentLogo harness="opencode" size="lg" />
+                <AgentBadge harness="claude-code" name="Ada Runner" />
+                <AgentBadge harness="codex" version="0.171.0" />
+                <AgentBadge harness="my-runner" />
+                <AgentBadge harness={null} empty="Unassigned" />
+              </Stack>
+            </Stack>
+          </Card>
+
+          <Card padding={4}>
+            <Stack gap={3}>
+              <Heading level={3}>IssueFilterBar</Heading>
+              <IssueFilterBar
+                issues={DOMAIN_ISSUES}
+                labels={DOMAIN_LABELS}
+                scope={filterScope}
+                onScopeChange={setFilterScope}
+                filters={filterList}
+                onFiltersChange={setFilterList}
+                sort={filterSort}
+                onSortChange={setFilterSort}
+                counts={scopeCounts}
+                filteredCount={visibleIssues.length}
+                onReset={() => {
+                  setFilterScope("all");
+                  setFilterList([]);
+                  setFilterSort("priority");
+                }}
+                idPrefix="preview-issue-filter"
+              />
+              <DenseRowList>
+                {visibleIssues.length === 0 ? (
+                  <EmptyState
+                    icon={<Icon icon={Inbox} />}
+                    heading="No matching issues"
+                    description="Reset the filter bar to show all sample issues."
+                  />
+                ) : (
+                  visibleIssues.map((item) => (
+                    <DenseRow
+                      key={item.id}
+                      leading={<StatusPill status={item.status} size="sm" />}
+                      meta={<PriorityBadge priority={item.priority} size="sm" />}
+                      title={
+                        <>
+                          <Text as="span" type="code" color="secondary">
+                            {item.identifier}
+                          </Text>
+                          <Text as="span" type="body" weight="medium">
+                            {item.title}
+                          </Text>
+                        </>
+                      }
+                    />
+                  ))
+                )}
+              </DenseRowList>
+            </Stack>
+          </Card>
+
+          <Card padding={4}>
+            <Stack gap={4}>
+              <Heading level={3}>Labels, Priority Controls &amp; Send-back</Heading>
+              <Stack direction="horizontal" gap={1.5} wrap="wrap">
+                {DOMAIN_LABELS.map((label) => (
+                  <LabelPill key={label.id} label={label} />
+                ))}
+              </Stack>
+              <Divider />
+              <Stack direction="horizontal" gap={4} wrap="wrap" vAlign="start">
+                <Stack gap={2} width="min(100%, 20rem)">
+                  <IssueLabels
+                    attachedLabels={attachedLabels}
+                    availableLabels={DOMAIN_LABELS}
+                    canEdit
+                    selectId="preview-issue-labels"
+                    onAttach={(labelId) => {
+                      const found = DOMAIN_LABELS.find((item) => item.id === labelId);
+                      if (found !== undefined) {
+                        setAttachedLabels((prev) => [...prev, found]);
+                      }
+                    }}
+                    onDetach={(labelId) => {
+                      setAttachedLabels((prev) => prev.filter((item) => item.id !== labelId));
+                    }}
+                  />
+                </Stack>
+                <Stack gap={2} width="min(100%, 16rem)">
+                  <IssueLabels attachedLabels={[]} />
+                </Stack>
+                <Stack gap={2}>
+                  <Text type="supporting" weight="semibold" color="secondary">
+                    Priority controls
+                  </Text>
+                  <IssuePriorityControls
+                    issueId="preview-dom-1"
+                    priority={issuePriority}
+                    onChangePriority={setIssuePriority}
+                    canMoveUp
+                    canMoveDown={false}
+                    onMove={() => {}}
+                  />
+                  <IssuePriorityControls
+                    issueId="preview-dom-2"
+                    priority="medium"
+                    onChangePriority={() => {}}
+                    compact
+                    showReorder={false}
+                  />
+                </Stack>
+              </Stack>
+              <Divider />
+              <Stack direction="horizontal" gap={2} wrap="wrap" vAlign="center">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  label="Open send-back dialog"
+                  data-preview-action=""
+                  onClick={() => setSendBackOpen(true)}
+                />
+                {lastSendBack !== null && (
+                  <Text as="span" type="supporting" color="secondary" data-send-back-result="">
+                    Last feedback: {lastSendBack}
+                  </Text>
+                )}
+              </Stack>
+            </Stack>
+          </Card>
+
+          <Card padding={4}>
+            <Stack gap={4}>
+              <Subtasks
+                issue={subtaskItems[0]!}
+                issues={subtaskItems}
+                canContribute
+                inputId="preview-new-subtask"
+                onCreateSubtask={(title) => {
+                  const nextNum = subtaskItems.length + 10;
+                  setSubtaskItems((prev) => [
+                    ...prev,
+                    {
+                      id: `sub-${nextNum}`,
+                      identifier: `ARM-${nextNum}`,
+                      title,
+                      status: "todo",
+                      parentIssueId: "sub-parent",
+                    },
+                  ]);
+                }}
+              />
+              <Subtasks issue={subtaskItems[1]!} issues={subtaskItems} />
+            </Stack>
+          </Card>
+
+          <Card padding={4}>
+            <Stack gap={4}>
+              <Stack direction="horizontal" justify="between" vAlign="center" gap={2} wrap="wrap">
+                <Heading level={3}>TitleBodyForm, Tags &amp; MentionMarkdown</Heading>
+                <CheckboxInput
+                  label="Simulate edit conflict"
+                  value={simulateConflict}
+                  onChange={setSimulateConflict}
+                />
+              </Stack>
+              <TitleBodyForm
+                idPrefix="preview-title-body"
+                titleLabel="Issue title"
+                bodyLabel="Description"
+                bodyRows={4}
+                submitLabel="Save draft"
+                fallbackError="Could not save draft."
+                initialTitle="Extract domain components"
+                initialBody="Ping @ada and @codex about #8."
+                latestTitle={simulateConflict ? "Updated remotely" : "Extract domain components"}
+                latestBody="Ping @ada and @codex about #8."
+                onReloadLatest={() => setSimulateConflict(false)}
+                mentionIssues={DOMAIN_MENTION_ISSUES}
+                mentionHumans={DOMAIN_MENTION_HUMANS}
+                mentionAgents={DOMAIN_MENTION_AGENTS}
+                createMore={{ value: createMore, onChange: setCreateMore }}
+                extraFields={
+                  <KnowledgeTagsInput
+                    id="preview-knowledge-tags"
+                    tags={knowledgeTags}
+                    onChange={setKnowledgeTags}
+                  />
+                }
+                onSubmit={({ title }) => {
+                  setSavedFormTitle(title);
+                }}
+              />
+              {savedFormTitle !== null && (
+                <Text as="p" type="supporting" color="secondary">
+                  Saved draft: {savedFormTitle}
+                </Text>
+              )}
+              <KnowledgeTagsInput
+                id="preview-knowledge-tags-disabled"
+                tags={["read-only"]}
+                onChange={() => {}}
+                isDisabled
+              />
+              <Divider />
+              <MentionMarkdown
+                humans={DOMAIN_MENTION_HUMANS}
+                agents={DOMAIN_MENTION_AGENTS}
+                issueRefs={DOMAIN_MENTION_ISSUES}
+              >
+                {"Mention preview: @ada handed ARM-8 to @codex for verification."}
+              </MentionMarkdown>
+            </Stack>
+          </Card>
+
+          <Card padding={4}>
+            <Stack gap={3}>
+              <Heading level={3}>ResourceLoadError states</Heading>
+              <Stack direction="horizontal" gap={4} wrap="wrap">
+                <ResourceLoadError resource="issue" status={401} signInHref="#signin" />
+                <ResourceLoadError resource="board" status={403} homeHref="#home" />
+                <ResourceLoadError resource="project" status={404} homeHref="#home" />
+                <ResourceLoadError resource="knowledge" status={500} />
+              </Stack>
+            </Stack>
+          </Card>
+        </Stack>
+      </Section>
+
+      <SendBackDialog
+        isOpen={sendBackOpen}
+        onOpenChange={setSendBackOpen}
+        issue={{ id: "dom-2", identifier: "ARM-9" }}
+        agentName="Claude Code"
+        onSendBack={(feedback) => {
+          setLastSendBack(feedback);
+        }}
+      />
 
       <OverlayDialog
         isOpen={cleanDialogOpen}
