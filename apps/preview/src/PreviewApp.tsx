@@ -68,6 +68,7 @@ import {
 } from "@forge-orbit/armillary";
 import { Inbox, Keyboard, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
+import { SessionsInboxShellShowcase } from "./SessionsInboxShellShowcase.tsx";
 
 const SAMPLE_STEPS = [
   {
@@ -357,7 +358,7 @@ export function PreviewApp() {
         ]}
         title="Armillary Preview"
         badge="v0.1.0"
-        statusToken={<StatusPill status="active_agent" label="Ticket 06" />}
+        statusToken={<StatusPill status="active_agent" label="Ticket 07" />}
         subtitle="Showcasing layout, status, feedback, overlays, form fields, identity, telemetry, and formatting Armillary Components."
         hasDivider
         actions={
@@ -892,6 +893,8 @@ export function PreviewApp() {
           </Card>
         </Stack>
       </Section>
+
+      <SessionsInboxShellShowcase />
 
       <SendBackDialog
         isOpen={sendBackOpen}

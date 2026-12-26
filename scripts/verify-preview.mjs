@@ -68,15 +68,29 @@ try {
   browser = await chromium.launch(executablePath ? { executablePath } : {});
 
   const matrix = [
-    { width: 1440, height: 900, scheme: "light", hasTouch: false, shot: "t06-light-1440.png" },
-    { width: 1440, height: 900, scheme: "dark", hasTouch: false, shot: "t06-dark-1440.png" },
+    { width: 1440, height: 900, scheme: "light", hasTouch: false, shot: "t07-light-1440.png" },
+    { width: 1440, height: 900, scheme: "dark", hasTouch: false, shot: "t07-dark-1440.png" },
     { width: 1440, height: 900, scheme: "light", hasTouch: true },
     { width: 820, height: 1024, scheme: "light", hasTouch: true },
     { width: 820, height: 1024, scheme: "dark", hasTouch: true },
     { width: 390, height: 844, scheme: "light", hasTouch: true },
     { width: 390, height: 844, scheme: "dark", hasTouch: false },
-    { width: 390, height: 844, scheme: "dark", hasTouch: true, shot: "t06-dark-390.png" },
-    { width: 320, height: 740, scheme: "light", hasTouch: true, shot: "t06-light-320.png" },
+    {
+      width: 390,
+      height: 844,
+      scheme: "dark",
+      hasTouch: true,
+      shot: "t07-dark-390.png",
+      sectionShot: "t07-section-dark-390.png",
+    },
+    {
+      width: 320,
+      height: 740,
+      scheme: "light",
+      hasTouch: true,
+      shot: "t07-light-320.png",
+      sectionShot: "t07-section-light-320.png",
+    },
     { width: 320, height: 740, scheme: "dark", hasTouch: true },
   ];
 
@@ -152,6 +166,11 @@ try {
 
     if (entry.shot) {
       await page.screenshot({ path: resolve(shotDir, entry.shot), fullPage: true });
+    }
+    if (entry.sectionShot) {
+      await page
+        .locator("[data-sessions-inbox-shell-showcase]")
+        .screenshot({ path: resolve(shotDir, entry.sectionShot) });
     }
     await context.close();
   }
@@ -297,6 +316,88 @@ try {
     );
   }
   console.log("[interactive] IssueFilterBar scope change & reset passed");
+
+  // Ticket 07: WorkspaceSwitcher, ProjectNav, SearchPalette (keyboard + IME + error/retry), QuestionCard, SessionInspector.
+  const switcherTrigger = page.locator("[data-workspace-switcher-trigger]");
+  await switcherTrigger.click();
+  await page.getByRole("menuitem", { name: /Personal/i }).click();
+  const switchedLabel = (await switcherTrigger.textContent()) ?? "";
+  if (!switchedLabel.includes("Personal")) {
+    failures.push(`WorkspaceSwitcher did not switch to Personal: '${switchedLabel}'`);
+  }
+  console.log("[interactive] WorkspaceSwitcher switch passed");
+
+  const docNav = page.locator('[data-project-nav="proj-docs"]');
+  await docNav.locator("[data-project-nav-trigger]").click();
+  await docNav.getByRole("link", { name: "Board" }).waitFor({ timeout: 3000 });
+  console.log("[interactive] ProjectNav expand passed");
+
+  await page.locator("[data-sidebar-search]").click();
+  const paletteDialog = page.getByRole("dialog", { name: /^Search$/i });
+  await paletteDialog.waitFor({ timeout: 3000 });
+  const searchInput = paletteDialog.locator("#command-palette-search");
+  await searchInput.press("ArrowDown");
+  const firstActive = await paletteDialog
+    .locator('[data-search-active="true"]')
+    .getAttribute("data-search-result-id");
+  await searchInput.press("ArrowDown");
+  const secondActive = await paletteDialog
+    .locator('[data-search-active="true"]')
+    .getAttribute("data-search-result-id");
+  if (!firstActive || !secondActive || firstActive === secondActive) {
+    failures.push(
+      `SearchPalette ArrowDown did not move active item: first=${firstActive} second=${secondActive}`,
+    );
+  }
+  await searchInput.fill("ARM-14");
+  await paletteDialog.getByText(/Verify SearchPalette IME guard/i).waitFor({ timeout: 3000 });
+  // IME composition guard: Enter with isComposing must not close the dialog.
+  await searchInput.evaluate((el) => {
+    const evt = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    Object.defineProperty(evt, "isComposing", { value: true });
+    el.dispatchEvent(evt);
+  });
+  if (!(await paletteDialog.isVisible())) {
+    failures.push("SearchPalette closed during IME composition Enter");
+  }
+  await searchInput.fill("no-match-xyz-999");
+  await paletteDialog.getByRole("heading", { name: /No results for/i }).waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await paletteDialog.waitFor({ state: "hidden" });
+
+  // Retryable error state inside SearchPalette.
+  await page.getByLabel("Simulate search error (Retry banner)").click();
+  await page.keyboard.press("Control+k");
+  await paletteDialog.waitFor({ timeout: 3000 });
+  await searchInput.fill("ARM");
+  await paletteDialog.getByText(/Could not search workspace/i).waitFor({ timeout: 3000 });
+  await paletteDialog.getByRole("button", { name: "Retry" }).click();
+  await paletteDialog.getByText(/Extract Orrery theme/i).waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await paletteDialog.waitFor({ state: "hidden" });
+  console.log("[interactive] SearchPalette keyboard, IME, empty, and retryable error passed");
+
+  // Answer the focused pending QuestionCard via Plan B.
+  const openQuestionCard = page.locator('[data-question-id="q-open"]');
+  await openQuestionCard.getByRole("button", { name: "Go with Plan B" }).click();
+  await page
+    .locator('[data-question-id="q-open"][data-inbox-card="resolved"]')
+    .waitFor({ timeout: 3000 });
+  console.log("[interactive] QuestionCard Plan B resolution passed");
+
+  // Toggle inline SessionInspector and open compact drawer.
+  await page.getByRole("button", { name: "Hide session inspector" }).click();
+  await page.getByRole("button", { name: "Show session inspector" }).click();
+  await page.getByRole("button", { name: "Open inspector drawer" }).click();
+  const inspectorDrawer = page.getByRole("dialog", { name: /Session Inspector Drawer/i });
+  await inspectorDrawer.waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await inspectorDrawer.waitFor({ state: "hidden" });
+  console.log("[interactive] SessionInspector toggle & drawer passed");
 
   for (const [radioName, expectedAttr, expectedStored] of [
     ["Dark", "dark", "dark"],

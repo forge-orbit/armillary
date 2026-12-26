@@ -46,6 +46,22 @@ export {
 } from "./harness.tsx";
 export { hermesLogoPaths } from "./hermes-logo.ts";
 export {
+  describeHistoryEvent,
+  type HistoryActor,
+  type HistoryEventItem,
+  HistoryList,
+  type HistoryListProps,
+} from "./HistoryList.tsx";
+export {
+  type InvitationDelivery,
+  type InvitationGrant,
+  type InvitationItem,
+  InvitationList,
+  type InvitationListProps,
+  type InvitationStatus,
+  type InvitationTarget,
+} from "./InvitationList.tsx";
+export {
   buildIssueFilterConfig,
   countIssueScopes,
   type FilterableIssue,
@@ -165,11 +181,66 @@ export {
   type PriorityBadgeTone,
 } from "./PriorityBadge.tsx";
 export {
+  ProjectNav,
+  type ProjectNavItem,
+  type ProjectNavLeafSection,
+  type ProjectNavProps,
+  type ProjectNavSection,
+  resolveProjectNavSection,
+} from "./ProjectNav.tsx";
+export {
+  isPendingQuestion,
+  type QuestionAgentInfo,
+  QuestionCard,
+  type QuestionCardProps,
+  QuestionDetails,
+  type QuestionDetailsProps,
+  type QuestionItem,
+  type QuestionStatus,
+} from "./QuestionDetails.tsx";
+export {
+  buildEmptySearchItems,
+  buildSearchResultItems,
+  groupPaletteItems,
+  SEARCH_DEBOUNCE_MS,
+  SearchPalette,
+  type SearchPaletteCounts,
+  type SearchPaletteItem,
+  type SearchPaletteProject,
+  type SearchPaletteProps,
+  type SearchResultAgent,
+  type SearchResultHrefResolvers,
+  type SearchResultIssue,
+  type SearchResultKnowledge,
+  type SearchResultProject,
+  type WorkspaceSearchResult,
+} from "./SearchPalette.tsx";
+export {
   SendBackDialog,
   type SendBackDialogIssue,
   type SendBackDialogProps,
   sendBackDialogSubtitle,
 } from "./SendBackDialog.tsx";
+export {
+  type ActivityDetailBlockV1,
+  isActivityDetailBlockV1,
+  type SessionActivityDetail,
+  type SessionActivityItem,
+  SessionInspector,
+  SessionInspectorDetails,
+  type SessionInspectorDetailsProps,
+  type SessionInspectorProps,
+  type SessionInspectorSession,
+  sessionInspectorStatusPill,
+} from "./SessionInspector.tsx";
+export {
+  SessionStatus,
+  type SessionStatusProps,
+  sessionStatusToPill,
+  type WorkSessionRunInfo,
+  type WorkSessionStatus,
+  type WorkSessionSummary,
+} from "./SessionStatus.tsx";
 export {
   APP_SHORTCUT_GROUPS,
   type AppShortcut,
@@ -226,3 +297,19 @@ export {
   timeSince,
 } from "./time.ts";
 export { TitleBodyForm, type TitleBodyFormProps } from "./TitleBodyForm.tsx";
+export {
+  formatProjectSummary,
+  formatWorkspaceCounts,
+  type ProjectSummaryCounts,
+  type WorkspaceKind,
+  type WorkspaceSummary,
+} from "./workspace-format.ts";
+export {
+  extractRouteWorkspaceParams,
+  LAST_WORKSPACE_STORAGE_KEY,
+  readLastWorkspaceId,
+  resolveActiveWorkspace,
+  type RouteWorkspaceParams,
+  writeLastWorkspaceId,
+} from "./workspace-resolution.ts";
+export { WorkspaceSwitcher, type WorkspaceSwitcherProps } from "./WorkspaceSwitcher.tsx";
