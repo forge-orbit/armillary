@@ -187,6 +187,11 @@ function isOverlayElementOpen(element: unknown): boolean {
   }
 
   if (typeof Element !== "undefined" && element instanceof Element) {
+    // A native modal `<dialog open>` may still be fading in from opacity: 0 during
+    // its entrance animation; it is already an active overlay layer.
+    if (element.localName === "dialog" && Reflect.get(element, "open") === true) {
+      return true;
+    }
     // Astryx DropdownMenu keeps its inner role="menu" mounted with display:flex
     // inside a hidden/unopened wrapper or popover. Prefer checkVisibility() when
     // available so ancestor display:none / closed popovers are ignored accurately.

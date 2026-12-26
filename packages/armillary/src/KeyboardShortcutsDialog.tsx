@@ -3,18 +3,24 @@ import { Kbd } from "@astryxdesign/core/Kbd";
 import { Stack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { OverlayDialog } from "./Overlay.tsx";
-import { APP_SHORTCUT_GROUPS, useAppShortcuts } from "./shortcuts.ts";
+import { APP_SHORTCUT_GROUPS, type ShortcutGroup, useAppShortcuts } from "./shortcuts.ts";
 
 export interface KeyboardShortcutsDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
+  /** Consumer-supplied shortcut groups to display. Defaults to `APP_SHORTCUT_GROUPS`. */
+  groups?: readonly ShortcutGroup[];
 }
 
 /**
- * Centered modal listing active Armillary keyboard shortcuts.
- * Opens on `?` (outside editable controls and open overlays) or via the sidebar trigger.
+ * Centered modal listing active keyboard shortcuts.
+ * Opens on `?` (outside editable controls and open overlays) or via a Consumer trigger.
  */
-export function KeyboardShortcutsDialog({ isOpen, onOpenChange }: KeyboardShortcutsDialogProps) {
+export function KeyboardShortcutsDialog({
+  isOpen,
+  onOpenChange,
+  groups = APP_SHORTCUT_GROUPS,
+}: KeyboardShortcutsDialogProps) {
   useAppShortcuts([
     {
       keys: "?",
@@ -48,7 +54,7 @@ export function KeyboardShortcutsDialog({ isOpen, onOpenChange }: KeyboardShortc
       }
     >
       <Stack gap={4} data-shortcuts-dialog="">
-        {APP_SHORTCUT_GROUPS.map((group, groupIndex) => (
+        {groups.map((group, groupIndex) => (
           <Stack key={group.heading} gap={2}>
             {groupIndex > 0 && <Divider />}
             <Text as="span" type="supporting" weight="semibold" color="secondary">

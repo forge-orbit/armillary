@@ -162,13 +162,25 @@ try {
   }
   await themeInput.blur();
 
-  // Clean dialog closes immediately on Escape.
-  await page.getByRole("button", { name: "Open clean dialog" }).click();
-  await page.getByRole("dialog", { name: /Read-only preview dialog/i }).waitFor({ timeout: 3000 });
+  // Clean dialog closes immediately on Escape and restores focus; `?` inside an open overlay is ignored.
+  const cleanDialogTrigger = page.getByRole("button", { name: "Open clean dialog" });
+  await cleanDialogTrigger.click();
+  const cleanDialog = page.getByRole("dialog", { name: /Read-only preview dialog/i });
+  await cleanDialog.waitFor({ timeout: 3000 });
+  await page.keyboard.press("?");
+  if (await page.getByRole("dialog", { name: /Keyboard shortcuts/i }).isVisible()) {
+    failures.push("KeyboardShortcutsDialog opened while another overlay was open");
+  }
   await page.keyboard.press("Escape");
-  await page
-    .getByRole("dialog", { name: /Read-only preview dialog/i })
-    .waitFor({ state: "hidden" });
+  await cleanDialog.waitFor({ state: "hidden" });
+  const focusAfterCleanDialog = await page.evaluate(() =>
+    document.activeElement?.textContent?.trim(),
+  );
+  if (focusAfterCleanDialog !== "Open clean dialog") {
+    failures.push(
+      `Expected focus to return to 'Open clean dialog', got '${focusAfterCleanDialog}'`,
+    );
+  }
 
   // Dirty dialog shows inline discard bar on first Escape, keeps editing on second Escape,
   // and closes when confirming Discard changes.
@@ -186,61 +198,20 @@ try {
   await page.getByRole("button", { name: /Discard changes/i }).click();
   await dirtyDialog.waitFor({ state: "hidden" });
 
-  // Drawer opens and closes cleanly on Escape.
-  await page.getByRole("button", { name: "Open drawer" }).click();
+  // Drawer opens, closes cleanly on Escape, and restores focus to its trigger.
+  const drawerTrigger = page.getByRole("button", { name: "Open drawer" });
+  await drawerTrigger.click();
   const drawer = page.getByRole("dialog", { name: /Component Inspector/i });
   await drawer.waitFor({ timeout: 3000 });
   await page.keyboard.press("Escape");
   await drawer.waitFor({ state: "hidden" });
-  console.log("[interactive] overlays, dirty discard guard, and keyboard shortcuts passed");
-
-  // Single-key `?` shortcut opens KeyboardShortcutsDialog outside inputs, and closes on Escape.
-  await page.keyboard.press("?");
-  await page.getByRole("dialog", { name: /Keyboard shortcuts/i }).waitFor({ timeout: 3000 });
-  await page.keyboard.press("Escape");
-  await page.getByRole("dialog", { name: /Keyboard shortcuts/i }).waitFor({ state: "hidden" });
-
-  // `?` inside an editable input must NOT open KeyboardShortcutsDialog.
-  const themeInput = page.getByLabel("Theme slug");
-  await themeInput.click();
-  await page.keyboard.press("?");
-  const shortcutVisibleInInput = await page
-    .getByRole("dialog", { name: /Keyboard shortcuts/i })
-    .isVisible();
-  if (shortcutVisibleInInput) {
-    failures.push("KeyboardShortcutsDialog opened while typing '?' inside an editable input");
+  const focusAfterDrawer = await page.evaluate(() => document.activeElement?.textContent?.trim());
+  if (focusAfterDrawer !== "Open drawer") {
+    failures.push(`Expected focus to return to 'Open drawer', got '${focusAfterDrawer}'`);
   }
-  await themeInput.blur();
-
-  // Clean dialog closes immediately on Escape.
-  await page.getByRole("button", { name: "Open clean dialog" }).click();
-  await page.getByRole("dialog", { name: /Read-only preview dialog/i }).waitFor({ timeout: 3000 });
-  await page.keyboard.press("Escape");
-  await page.getByRole("dialog", { name: /Read-only preview dialog/i }).waitFor({ state: "hidden" });
-
-  // Dirty dialog shows inline discard bar on first Escape, keeps editing on second Escape,
-  // and closes when confirming Discard changes.
-  await page.getByRole("button", { name: "Open dirty dialog" }).click();
-  const dirtyDialog = page.getByRole("dialog", { name: /Edit component metadata/i });
-  await dirtyDialog.waitFor({ timeout: 3000 });
-  await page.keyboard.press("Escape");
-  await page.getByText(/Discard unsaved changes/i).waitFor({ timeout: 3000 });
-  await page.keyboard.press("Escape");
-  await page.getByText(/Discard unsaved changes/i).waitFor({ state: "hidden" });
-  if (!(await dirtyDialog.isVisible())) {
-    failures.push("Dirty OverlayDialog closed on second Escape instead of returning to editing");
-  }
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: /Discard changes/i }).click();
-  await dirtyDialog.waitFor({ state: "hidden" });
-
-  // Drawer opens and closes cleanly on Escape.
-  await page.getByRole("button", { name: "Open drawer" }).click();
-  const drawer = page.getByRole("dialog", { name: /Component Inspector/i });
-  await drawer.waitFor({ timeout: 3000 });
-  await page.keyboard.press("Escape");
-  await drawer.waitFor({ state: "hidden" });
-  console.log("[interactive] overlays, dirty discard guard, and keyboard shortcuts passed");
+  console.log(
+    "[interactive] overlays, dirty discard guard, focus return, and keyboard shortcuts passed",
+  );
 
   for (const [radioName, expectedAttr, expectedStored] of [
     ["Dark", "dark", "dark"],
