@@ -27,7 +27,7 @@ import { FeedbackBanner } from "./FeedbackBanner.tsx";
 import { LoadingRows } from "./LoadingRows.tsx";
 import { OverlayDialog } from "./Overlay.tsx";
 import { type IssuePriority, PriorityBadge } from "./PriorityBadge.tsx";
-import { useAppShortcuts } from "./shortcuts.ts";
+import { isImeEvent, useAppShortcuts } from "./shortcuts.ts";
 import { type IssueStatus, StatusPill } from "./StatusPill.tsx";
 import {
   formatProjectSummary,
@@ -372,6 +372,7 @@ export function SearchPalette({
   const itemRefs = useRef<Map<string, HTMLElement>>(new Map());
 
   const isOpen = controlledOpen ?? uncontrolledOpen;
+  const [prevControlledOpen, setPrevControlledOpen] = useState(isOpen);
 
   function clearDebounceTimer() {
     if (debounceTimerRef.current !== undefined) {
@@ -388,6 +389,15 @@ export function SearchPalette({
       }
     };
   }, []);
+
+  if (isOpen !== prevControlledOpen) {
+    setPrevControlledOpen(isOpen);
+    if (!isOpen) {
+      setInputValue("");
+      setDebouncedQuery("");
+      setActiveIndex(0);
+    }
+  }
 
   function resetPaletteState() {
     clearDebounceTimer();
@@ -479,7 +489,10 @@ export function SearchPalette({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (isImeEvent(event.nativeEvent)) {
+      if (event.key === "Escape") event.stopPropagation();
+      return;
+    }
     if (event.key === "ArrowDown") {
       event.preventDefault();
       moveActive(1);

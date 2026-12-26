@@ -91,8 +91,21 @@ describe("QuestionCard", () => {
         nowMs={nowMs}
       />,
     );
+    expect(readOnlyHtml).toContain('data-inbox-fallback="attention"');
     expect(readOnlyHtml).toContain("Only project contributors can answer this question.");
     expect(readOnlyHtml).not.toContain("Answer question");
+
+    const omittedCallbackHtml = renderToStaticMarkup(
+      <QuestionCard
+        question={openQuestion}
+        agent={{ name: "Codex", harness: "codex" }}
+        nowMs={nowMs}
+      />,
+    );
+    expect(omittedCallbackHtml).toContain('data-inbox-fallback="attention"');
+    expect(omittedCallbackHtml).not.toContain(
+      "Only project contributors can answer this question.",
+    );
 
     const resolvedHtml = renderToStaticMarkup(
       <QuestionCard

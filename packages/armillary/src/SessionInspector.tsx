@@ -31,7 +31,11 @@ import { FeedbackBanner } from "./FeedbackBanner.tsx";
 import { HarnessBadge } from "./harness.tsx";
 import { type PlanStep, PlanStepsList } from "./PlanStepsList.tsx";
 import { QuestionDetails, type QuestionItem } from "./QuestionDetails.tsx";
-import type { WorkSessionRunInfo, WorkSessionSummary } from "./SessionStatus.tsx";
+import {
+  sessionStatusToPill,
+  type WorkSessionRunInfo,
+  type WorkSessionSummary,
+} from "./SessionStatus.tsx";
 import { StatusPill, type StatusPillKind } from "./StatusPill.tsx";
 import { TelemetryFacts } from "./telemetry.tsx";
 import { formatDateTime, formatFullDateTime } from "./time.ts";
@@ -135,108 +139,101 @@ export function sessionInspectorStatusPill(displayStatus: string): {
   status: StatusPillKind;
   label: string;
 } {
-  switch (displayStatus) {
-    case "active":
-      return { status: "active_agent", label: "Working" };
-    case "stopping":
-      return { status: "needs_input", label: "Stopping" };
-    case "completed":
-      return { status: "done", label: "Completed" };
-    case "released":
-      return { status: "cancelled", label: "Released" };
-    case "expired":
-      return { status: "backlog", label: "Expired" };
-    default:
-      return { status: "backlog", label: displayStatus };
-  }
+  if (displayStatus === "active") return { status: "active_agent", label: "Working" };
+  const base = sessionStatusToPill(displayStatus);
+  return {
+    status: base.status,
+    label: base.label.charAt(0).toUpperCase() + base.label.slice(1),
+  };
 }
 
-type BlockType = ActivityDetailBlockV1["type"];
-type BlockRenderer = (block: ActivityDetailBlockV1) => ReactNode;
-
 /* eslint-disable react/no-array-index-key -- position disambiguates repeated telemetry values */
-const blockRenderers: Record<BlockType, BlockRenderer> = {
-  key_value: (block) =>
-    block.type === "key_value" ? (
-      <Stack data-activity-block-kind="key_value">
-        <MetadataList>
-          {block.items.map((item, index) => (
-            <MetadataListItem key={`${item.key}-${index}`} label={item.key}>
-              {item.value}
-            </MetadataListItem>
-          ))}
-        </MetadataList>
-      </Stack>
-    ) : null,
-  table: (block) =>
-    block.type === "table" ? (
-      <Stack width="100%" maxWidth="100%" isScrollable>
-        <Table data-activity-block-kind="table">
-          <TableHeader>
-            <TableRow>
-              {block.columns.map((column, index) => (
-                <TableHeaderCell key={`${column}-${index}`}>{column}</TableHeaderCell>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {block.rows.map((row, rowIndex) => (
-              <TableRow key={`${row.join("|")}-${rowIndex}`}>
-                {row.map((cell, cellIndex) => (
-                  <TableCell key={`${cell}-${cellIndex}`}>{cell}</TableCell>
+function renderBlock(block: ActivityDetailBlockV1): ReactNode {
+  switch (block.type) {
+    case "key_value":
+      return (
+        <Stack data-activity-block-kind="key_value">
+          <MetadataList>
+            {block.items.map((item, index) => (
+              <MetadataListItem key={`${item.key}-${index}`} label={item.key}>
+                {item.value}
+              </MetadataListItem>
+            ))}
+          </MetadataList>
+        </Stack>
+      );
+    case "table":
+      return (
+        <Stack width="100%" maxWidth="100%" isScrollable>
+          <Table data-activity-block-kind="table">
+            <TableHeader>
+              <TableRow>
+                {block.columns.map((column, index) => (
+                  <TableHeaderCell key={`${column}-${index}`}>{column}</TableHeaderCell>
                 ))}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Stack>
-    ) : null,
-  checklist: (block) =>
-    block.type === "checklist" ? (
-      <Stack as="ul" data-activity-block-kind="checklist" gap={0.5}>
-        {block.items.map((item, index) => (
-          <Stack as="li" key={`${item.label}-${index}`} data-checked={String(item.checked)}>
-            <Text type="inherit" color="inherit">
-              {item.checked ? "✓" : "○"} {item.label}
-            </Text>
+            </TableHeader>
+            <TableBody>
+              {block.rows.map((row, rowIndex) => (
+                <TableRow key={rowIndex}>
+                  {row.map((cell, cellIndex) => (
+                    <TableCell key={cellIndex}>{cell}</TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Stack>
+      );
+    case "checklist":
+      return (
+        <Stack as="ul" data-activity-block-kind="checklist" gap={0.5}>
+          {block.items.map((item, index) => (
+            <Stack as="li" key={`${item.label}-${index}`} data-checked={String(item.checked)}>
+              <Text type="inherit" color="inherit">
+                {item.checked ? "✓" : "○"} {item.label}
+              </Text>
+            </Stack>
+          ))}
+        </Stack>
+      );
+    case "test_results":
+      return (
+        <Stack gap={1} data-activity-block-kind="test_results">
+          <Stack direction="horizontal" gap={1} wrap="wrap">
+            <Badge variant="success" label={`${block.passed} passed`} />
+            <Badge
+              variant={block.failed > 0 ? "error" : "neutral"}
+              label={`${block.failed} failed`}
+            />
+            {block.skipped !== undefined && (
+              <Badge variant="neutral" label={`${block.skipped} skipped`} />
+            )}
           </Stack>
-        ))}
-      </Stack>
-    ) : null,
-  test_results: (block) =>
-    block.type === "test_results" ? (
-      <Stack gap={1} data-activity-block-kind="test_results">
-        <Stack direction="horizontal" gap={1} wrap="wrap">
-          <Badge variant="success" label={`${block.passed} passed`} />
-          <Badge
-            variant={block.failed > 0 ? "error" : "neutral"}
-            label={`${block.failed} failed`}
-          />
-          {block.skipped !== undefined && (
-            <Badge variant="neutral" label={`${block.skipped} skipped`} />
+          {block.cases !== undefined && block.cases.length > 0 && (
+            <Stack as="ul" gap={0.5}>
+              {block.cases.map((testCase, index) => (
+                <Stack as="li" key={`${testCase.name}-${index}`} data-test-status={testCase.status}>
+                  <Stack gap={0.5}>
+                    <Text type="inherit" color="inherit">
+                      {testCase.name} — {testCase.status}
+                    </Text>
+                    {testCase.message !== undefined && (
+                      <Text as="p" display="block" type="supporting" color="secondary">
+                        {testCase.message}
+                      </Text>
+                    )}
+                  </Stack>
+                </Stack>
+              ))}
+            </Stack>
           )}
         </Stack>
-        {block.cases !== undefined && block.cases.length > 0 && (
-          <Stack as="ul" gap={0.5}>
-            {block.cases.map((testCase, index) => (
-              <Stack as="li" key={`${testCase.name}-${index}`} data-test-status={testCase.status}>
-                <Stack gap={0.5}>
-                  <Text type="inherit" color="inherit">
-                    {testCase.name} — {testCase.status}
-                  </Text>
-                  {testCase.message !== undefined && (
-                    <Text as="p" display="block" type="supporting" color="secondary">
-                      {testCase.message}
-                    </Text>
-                  )}
-                </Stack>
-              </Stack>
-            ))}
-          </Stack>
-        )}
-      </Stack>
-    ) : null,
-};
+      );
+    default:
+      return null;
+  }
+}
 /* eslint-enable react/no-array-index-key */
 
 function JsonFallback({ detail }: { detail: unknown }) {
@@ -268,11 +265,7 @@ function JsonFallback({ detail }: { detail: unknown }) {
 function renderDetail(detail: SessionActivityDetail | null): ReactNode {
   const candidate = detail?.block;
   if (isActivityDetailBlockV1(candidate)) {
-    return (
-      <Stack data-activity-block={candidate.type}>
-        {blockRenderers[candidate.type](candidate)}
-      </Stack>
-    );
+    return <Stack data-activity-block={candidate.type}>{renderBlock(candidate)}</Stack>;
   }
   return <JsonFallback detail={detail} />;
 }

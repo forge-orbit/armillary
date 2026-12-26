@@ -172,6 +172,11 @@ try {
         .locator("[data-sessions-inbox-shell-showcase]")
         .screenshot({ path: resolve(shotDir, entry.sectionShot) });
     }
+    if (entry.width === 320 && entry.scheme === "light") {
+      await page
+        .getByRole("table", { name: "Invitation history" })
+        .screenshot({ path: resolve(shotDir, "t07-invitations-light-320.png") });
+    }
     await context.close();
   }
 
@@ -344,9 +349,18 @@ try {
   const secondActive = await paletteDialog
     .locator('[data-search-active="true"]')
     .getAttribute("data-search-result-id");
-  if (!firstActive || !secondActive || firstActive === secondActive) {
+  await searchInput.press("ArrowUp");
+  const backToFirst = await paletteDialog
+    .locator('[data-search-active="true"]')
+    .getAttribute("data-search-result-id");
+  if (
+    !firstActive ||
+    !secondActive ||
+    firstActive === secondActive ||
+    backToFirst !== firstActive
+  ) {
     failures.push(
-      `SearchPalette ArrowDown did not move active item: first=${firstActive} second=${secondActive}`,
+      `SearchPalette ArrowDown/ArrowUp did not cycle active item: first=${firstActive} second=${secondActive} back=${backToFirst}`,
     );
   }
   await searchInput.fill("ARM-14");
@@ -364,10 +378,27 @@ try {
   if (!(await paletteDialog.isVisible())) {
     failures.push("SearchPalette closed during IME composition Enter");
   }
+  // Non-composing Enter selects the active item and closes the dialog.
+  await searchInput.press("Enter");
+  await paletteDialog.waitFor({ state: "hidden" });
+
+  // mod+k opens and toggles closed.
+  await page.keyboard.press("Control+k");
+  await paletteDialog.waitFor({ timeout: 3000 });
   await searchInput.fill("no-match-xyz-999");
   await paletteDialog.getByRole("heading", { name: /No results for/i }).waitFor({ timeout: 3000 });
+  await page.keyboard.press("Control+k");
+  await paletteDialog.waitFor({ state: "hidden" });
+
+  // Loading state inside SearchPalette.
+  await page.getByLabel("Simulate search loading").click();
+  await page.keyboard.press("Control+k");
+  await paletteDialog.waitFor({ timeout: 3000 });
+  await searchInput.fill("ARM");
+  await paletteDialog.locator('[aria-label="Searching workspace"]').waitFor({ timeout: 3000 });
   await page.keyboard.press("Escape");
   await paletteDialog.waitFor({ state: "hidden" });
+  await page.getByLabel("Simulate search loading").click();
 
   // Retryable error state inside SearchPalette.
   await page.getByLabel("Simulate search error (Retry banner)").click();
@@ -379,7 +410,9 @@ try {
   await paletteDialog.getByText(/Extract Orrery theme/i).waitFor({ timeout: 3000 });
   await page.keyboard.press("Escape");
   await paletteDialog.waitFor({ state: "hidden" });
-  console.log("[interactive] SearchPalette keyboard, IME, empty, and retryable error passed");
+  console.log(
+    "[interactive] SearchPalette keyboard, IME, loading, empty, and retryable error passed",
+  );
 
   // Answer the focused pending QuestionCard via Plan B.
   const openQuestionCard = page.locator('[data-question-id="q-open"]');
@@ -389,9 +422,21 @@ try {
     .waitFor({ timeout: 3000 });
   console.log("[interactive] QuestionCard Plan B resolution passed");
 
-  // Toggle inline SessionInspector and open compact drawer.
-  await page.getByRole("button", { name: "Hide session inspector" }).click();
-  await page.getByRole("button", { name: "Show session inspector" }).click();
+  // Toggle inline SessionInspector (assert aria-expanded) and open compact drawer.
+  const hideInspectorBtn = page.getByRole("button", { name: "Hide session inspector" });
+  await hideInspectorBtn.click();
+  const showInspectorBtn = page.getByRole("button", { name: "Show session inspector" });
+  if ((await showInspectorBtn.getAttribute("aria-expanded")) !== "false") {
+    failures.push("SessionInspector aria-expanded should be 'false' after hiding");
+  }
+  await showInspectorBtn.click();
+  if (
+    (await page
+      .getByRole("button", { name: "Hide session inspector" })
+      .getAttribute("aria-expanded")) !== "true"
+  ) {
+    failures.push("SessionInspector aria-expanded should be 'true' after showing");
+  }
   await page.getByRole("button", { name: "Open inspector drawer" }).click();
   const inspectorDrawer = page.getByRole("dialog", { name: /Session Inspector Drawer/i });
   await inspectorDrawer.waitFor({ timeout: 3000 });

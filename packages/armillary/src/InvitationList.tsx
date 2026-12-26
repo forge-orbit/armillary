@@ -338,7 +338,6 @@ export function InvitationList({
           }
           actionLabel="Revoke invitation"
           actionVariant="destructive"
-          isActionLoading={pendingRevoke !== undefined && busyId === pendingRevoke.id}
           onAction={() => {
             if (pendingRevoke === undefined) return;
             const target = pendingRevoke;

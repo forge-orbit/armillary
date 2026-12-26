@@ -599,7 +599,7 @@
 }
 
 [data-project-nav-trigger][data-active="true"] [data-project-nav-dot="idle"] {
-  background: var(--armillary-orange);
+  background: var(--armillary-accent);
 }
 
 /* Needs-input questions & Plan B fallback cards */
@@ -662,10 +662,6 @@
 [data-row-item] {
   min-inline-size: 0;
   transition: background-color 120ms ease;
-}
-
-[data-row-item][data-interactive="true"]:hover {
-  background: var(--armillary-recessed);
 }
 
 [data-row-body] {

@@ -52,32 +52,31 @@ function defaultQuestionIssueHref(question: QuestionItem): string {
   return `/issues/${question.issueId}?inspector=true`;
 }
 
-export interface QuestionDetailsProps {
+function QuestionFallbackDetails({
+  question,
+  pending,
+  nested,
+  highlightFallback,
+}: {
   question: QuestionItem;
-  nested?: boolean;
-  nowMs?: number;
-}
-
-export function QuestionDetails({ question, nested = false, nowMs }: QuestionDetailsProps) {
-  const deadline = question.responseDeadlineAt;
-  const status = statusMeta[question.status];
-  const pending = isPendingQuestion(question);
-  const deadlineStatus = formatDeadlineStatus(deadline, nowMs);
-
-  const details = (
+  pending: boolean;
+  nested: boolean;
+  highlightFallback: boolean;
+}) {
+  return (
     <Stack gap={2}>
       <Stack
         padding={nested ? 0 : 3}
         gap={1}
-        {...(nested ? {} : { "data-inbox-fallback": pending ? "attention" : "resolved" })}
+        {...(nested ? {} : { "data-inbox-fallback": highlightFallback ? "attention" : "resolved" })}
       >
         <Text
           as="span"
           type="supporting"
           size="xsm"
           weight="semibold"
-          color={pending ? "inherit" : "secondary"}
-          {...(pending && !nested ? { "data-inbox-fallback-label": "" } : {})}
+          color={highlightFallback ? "inherit" : "secondary"}
+          {...(highlightFallback && !nested ? { "data-inbox-fallback-label": "" } : {})}
         >
           {question.authorizedFallback === null
             ? pending
@@ -125,6 +124,28 @@ export function QuestionDetails({ question, nested = false, nowMs }: QuestionDet
       )}
     </Stack>
   );
+}
+
+export interface QuestionDetailsProps {
+  question: QuestionItem;
+  nested?: boolean;
+  nowMs?: number;
+}
+
+export function QuestionDetails({ question, nested = false, nowMs }: QuestionDetailsProps) {
+  const deadline = question.responseDeadlineAt;
+  const status = statusMeta[question.status];
+  const pending = isPendingQuestion(question);
+  const deadlineStatus = formatDeadlineStatus(deadline, nowMs);
+
+  const details = (
+    <QuestionFallbackDetails
+      question={question}
+      pending={pending}
+      nested={nested}
+      highlightFallback={pending}
+    />
+  );
 
   return (
     <Stack gap={2}>
@@ -167,6 +188,8 @@ export interface QuestionCardProps {
   question: QuestionItem;
   agent?: QuestionAgentInfo | null;
   defaultExpanded?: boolean;
+  /** Emphasizes the agent callout and deadline pill as the focused queue item. */
+  isFocused?: boolean;
   resolveIssueHref?: (question: QuestionItem) => string;
   onAnswer?: (answer: string, mode: "custom" | "fallback") => Promise<void> | void;
   nowMs?: number;
@@ -176,11 +199,13 @@ export function QuestionCard({
   question,
   agent = null,
   defaultExpanded = false,
+  isFocused,
   resolveIssueHref = defaultQuestionIssueHref,
   onAnswer,
   nowMs,
 }: QuestionCardProps) {
   const pending = isPendingQuestion(question);
+  const focused = isFocused ?? defaultExpanded;
   const [composerOpen, setComposerOpen] = useState(defaultExpanded);
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState<string>();
@@ -264,50 +289,12 @@ export function QuestionCard({
               </Text>
             </Stack>
 
-            <Stack padding={3} gap={2} data-inbox-fallback="resolved">
-              <Stack gap={0.5}>
-                <Text as="span" type="supporting" size="xsm" weight="semibold" color="secondary">
-                  {question.authorizedFallback === null ? "Proposed fallback" : "Fallback used"}
-                </Text>
-                <Text as="p" display="block" type="body" size="sm" color="primary">
-                  {question.authorizedFallback ?? question.proposedFallback}
-                </Text>
-              </Stack>
-              {question.answer !== null && (
-                <Stack gap={0.5}>
-                  <Text as="span" type="supporting" size="xsm" weight="semibold" color="secondary">
-                    Answer
-                  </Text>
-                  <Text
-                    as="p"
-                    display="block"
-                    type="body"
-                    size="sm"
-                    color="primary"
-                    data-question-answer=""
-                  >
-                    {question.answer}
-                  </Text>
-                </Stack>
-              )}
-              {question.followUp !== null && (
-                <Stack gap={0.5}>
-                  <Text as="span" type="supporting" size="xsm" weight="semibold" color="secondary">
-                    Follow-up
-                  </Text>
-                  <Text
-                    as="p"
-                    display="block"
-                    type="body"
-                    size="sm"
-                    color="primary"
-                    data-question-follow-up=""
-                  >
-                    {question.followUp}
-                  </Text>
-                </Stack>
-              )}
-            </Stack>
+            <QuestionFallbackDetails
+              question={question}
+              pending={false}
+              nested={false}
+              highlightFallback={false}
+            />
           </Stack>
         </Card>
       </Stack>
@@ -315,6 +302,17 @@ export function QuestionCard({
   }
 
   const canAnswer = question.canAnswer !== false && onAnswer !== undefined;
+  const planBButton = (
+    <Button
+      type="button"
+      variant="secondary"
+      size="sm"
+      label="Go with Plan B"
+      isDisabled={submitting !== null}
+      isLoading={submitting === "fallback"}
+      onClick={() => void submitAnswer(question.proposedFallback, "fallback")}
+    />
+  );
 
   return (
     <Stack as="li" data-question-id={question.id} data-inbox-card="open">
@@ -327,7 +325,7 @@ export function QuestionCard({
               gap={1.5}
               vAlign="center"
               wrap="wrap"
-              data-inbox-agent-callout={defaultExpanded ? "focus" : "default"}
+              data-inbox-agent-callout={focused ? "focus" : "default"}
             >
               <AgentBadge harness={agent?.harness} name={agentName} size="sm" />
               <Text as="span" type="supporting" size="sm" weight="semibold" color="inherit">
@@ -346,7 +344,7 @@ export function QuestionCard({
             <Stack as="span" data-inbox-deadline="">
               <time dateTime={deadline} title={formatFullDateTime(deadline)}>
                 <StatusPill
-                  status={defaultExpanded || deadlineStatus?.isExpired ? "needs_input" : "backlog"}
+                  status={focused || deadlineStatus?.isExpired ? "needs_input" : "backlog"}
                   label={deadlinePillLabel}
                   size="sm"
                   hasIcon={false}
@@ -369,18 +367,14 @@ export function QuestionCard({
             </Text>
           </Stack>
 
-          <Stack
-            padding={3}
-            gap={1}
-            data-inbox-fallback={defaultExpanded ? "attention" : "resolved"}
-          >
+          <Stack padding={3} gap={1} data-inbox-fallback="attention">
             <Text
               as="span"
               type="supporting"
               size="xsm"
               weight="semibold"
-              color={defaultExpanded ? "inherit" : "secondary"}
-              {...(defaultExpanded ? { "data-inbox-fallback-label": "" } : {})}
+              color="inherit"
+              data-inbox-fallback-label=""
             >
               Plan B, if you don&apos;t weigh in
             </Text>
@@ -390,9 +384,9 @@ export function QuestionCard({
           </Stack>
 
           {canAnswer ? (
-            composerOpen ? (
-              <form onSubmit={handleSubmit} aria-label="Answer agent question">
-                <Stack gap={2}>
+            <Stack gap={2}>
+              {composerOpen ? (
+                <form onSubmit={handleSubmit} aria-label="Answer agent question">
                   <Stack direction="horizontal" gap={2} vAlign="center" data-inbox-composer="">
                     <StackItem size="fill">
                       <TextInput
@@ -408,15 +402,7 @@ export function QuestionCard({
                     </StackItem>
                     <StackItem>
                       <Stack direction="horizontal" gap={2} vAlign="center" wrap="wrap">
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          label="Go with Plan B"
-                          isDisabled={submitting !== null}
-                          isLoading={submitting === "fallback"}
-                          onClick={() => void submitAnswer(question.proposedFallback, "fallback")}
-                        />
+                        {planBButton}
                         <Button
                           type="submit"
                           variant="primary"
@@ -428,23 +414,10 @@ export function QuestionCard({
                       </Stack>
                     </StackItem>
                   </Stack>
-                  {error !== undefined && (
-                    <FeedbackBanner status="error" role="alert" title={error} />
-                  )}
-                </Stack>
-              </form>
-            ) : (
-              <Stack gap={2}>
+                </form>
+              ) : (
                 <Stack direction="horizontal" gap={2} vAlign="center" wrap="wrap">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    label="Go with Plan B"
-                    isDisabled={submitting !== null}
-                    isLoading={submitting === "fallback"}
-                    onClick={() => void submitAnswer(question.proposedFallback, "fallback")}
-                  />
+                  {planBButton}
                   <Button
                     type="button"
                     variant="primary"
@@ -454,15 +427,15 @@ export function QuestionCard({
                     onClick={() => setComposerOpen(true)}
                   />
                 </Stack>
-                {error !== undefined && (
-                  <FeedbackBanner status="error" role="alert" title={error} />
-                )}
-              </Stack>
-            )
+              )}
+              {error !== undefined && <FeedbackBanner status="error" role="alert" title={error} />}
+            </Stack>
           ) : (
-            <Text as="p" display="block" type="supporting" size="xsm" color="secondary">
-              Only project contributors can answer this question.
-            </Text>
+            question.canAnswer === false && (
+              <Text as="p" display="block" type="supporting" size="xsm" color="secondary">
+                Only project contributors can answer this question.
+              </Text>
+            )
           )}
         </Stack>
       </Card>
