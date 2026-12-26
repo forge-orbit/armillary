@@ -147,8 +147,12 @@ describe("Armillary theme tokens, CSS hygiene, and contrast", () => {
     }
   });
 
-  it("defines every spacing, radius, shadow, and armillary token referenced in base.css", () => {
+  it("defines every custom property referenced in base.css and styles.css", () => {
     const baseCss = readFileSync(`${pkgRoot}/src/base.css`, "utf8").replace(
+      /\/\*[\s\S]*?\*\//g,
+      "",
+    );
+    const stylesCss = readFileSync(`${pkgRoot}/src/styles.css`, "utf8").replace(
       /\/\*[\s\S]*?\*\//g,
       "",
     );
@@ -162,16 +166,16 @@ describe("Armillary theme tokens, CSS hygiene, and contrast", () => {
     const available = new Set([...astryxDefs, ...baseDefs, ...themeDefs]);
 
     const checkedRefs = new Set<string>();
-    for (const match of baseCss.matchAll(
-      /var\(\s*(--(?:spacing|radius|shadow|armillary)-[a-z0-9-]+)/g,
-    )) {
-      const name = match[1];
-      if (name) checkedRefs.add(name);
+    for (const css of [baseCss, stylesCss]) {
+      for (const match of css.matchAll(/var\(\s*(--[a-z0-9-]+)/g)) {
+        const name = match[1];
+        if (name) checkedRefs.add(name);
+      }
     }
     expect(checkedRefs.size).toBeGreaterThan(0);
 
     const missing = [...checkedRefs].filter((name) => !available.has(name)).toSorted();
-    expect(missing, "undefined tokens in base.css").toEqual([]);
+    expect(missing, "undefined custom properties in base.css/styles.css").toEqual([]);
   });
 
   it("uses valid two-argument light-dark() color pairs inside shadow tokens", () => {
@@ -215,6 +219,7 @@ describe("Armillary theme tokens, CSS hygiene, and contrast", () => {
         const agentFill = colorAt(tokens, "--armillary-agent-fill", modeIndex);
         const attentionText = colorAt(tokens, "--armillary-attention-text", modeIndex);
         const attentionFill = colorAt(tokens, "--armillary-attention-fill", modeIndex);
+        const attentionLine = colorAt(tokens, "--armillary-attention-line", modeIndex);
         const error = colorAt(tokens, "--armillary-error", modeIndex);
         const errorFill = colorAt(tokens, "--armillary-error-fill", modeIndex);
         const success = colorAt(tokens, "--armillary-success", modeIndex);
@@ -255,6 +260,8 @@ describe("Armillary theme tokens, CSS hygiene, and contrast", () => {
           ["control-border on canvas", controlBorder, canvas],
           ["control-border on surface", controlBorder, surface],
           ["control-border on recessed", controlBorder, recessed],
+          ["attention-line on canvas", attentionLine, canvas],
+          ["attention-line on recessed", attentionLine, recessed],
           ["focus outline (accent) on canvas", accent, canvas],
           ["focus outline (accent) on surface", accent, surface],
           ["focus outline (accent) on recessed", accent, recessed],

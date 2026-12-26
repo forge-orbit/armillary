@@ -10,6 +10,16 @@ const themeDistDir = resolve(distDir, "theme");
 rmSync(distDir, { recursive: true, force: true });
 mkdirSync(themeDistDir, { recursive: true });
 
+// Regenerate theme CSS/JS exclusively through the Astryx theme CLI.
+const astryxBin = resolve(
+  pkgRoot,
+  "../../node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs",
+);
+execFileSync(process.execPath, [astryxBin, "theme", "build", "src/theme/armillaryTheme.ts"], {
+  cwd: pkgRoot,
+  stdio: "inherit",
+});
+
 // Compile public TypeScript entry point and declarations.
 const tscBin = resolve(pkgRoot, "../../node_modules/.bin/tsc");
 execFileSync(tscBin, ["-p", "tsconfig.build.json"], { cwd: pkgRoot, stdio: "inherit" });

@@ -1,6 +1,5 @@
 :root {
   --armillary-control-size: 2rem;
-  --gutter: clamp(1rem, 3.5vw, 3.25rem);
 }
 
 @layer armillary-base {
