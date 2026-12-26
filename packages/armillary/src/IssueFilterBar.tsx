@@ -12,6 +12,7 @@ import { useMemo } from "react";
 import {
   buildIssueFilterConfig,
   type FilterableIssue,
+  isIssueSortKey,
   ISSUE_SORT_OPTIONS,
   type IssueScopeCounts,
   type IssueSortKey,
@@ -137,13 +138,7 @@ export function IssueFilterBar({
               size="sm"
               value={sort}
               onChange={(value) => {
-                if (
-                  value === "priority" ||
-                  value === "newest" ||
-                  value === "oldest" ||
-                  value === "updated" ||
-                  value === "number_desc"
-                ) {
+                if (isIssueSortKey(value)) {
                   onSortChange(value);
                 }
               }}

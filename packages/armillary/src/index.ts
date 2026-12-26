@@ -50,6 +50,7 @@ export {
   countIssueScopes,
   type FilterableIssue,
   filterAndSortIssues,
+  isIssueSortKey,
   ISSUE_SORT_OPTIONS,
   type IssueFilterActor,
   type IssueScopeCounts,

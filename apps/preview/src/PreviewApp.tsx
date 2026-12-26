@@ -149,8 +149,6 @@ const SAMPLE_HARNESSES = [
   "custom-harness",
 ] as const;
 
-const ALL_AGENT_LOGO_KEYS = AGENT_LOGO_KEYS;
-
 const DOMAIN_LABELS: readonly LabelItem[] = [
   { id: "lbl-bug", name: "bug", color: "#d94848" },
   { id: "lbl-design", name: "design-system", color: "#1f8a8a" },
@@ -239,9 +237,17 @@ const INITIAL_SUBTASKS: readonly SubtaskItem[] = [
   {
     id: "sub-2",
     identifier: "ARM-12",
-    title: "Decouple SendBackDialog and IssueFilterBar from TanStack Query and contracts",
+    title:
+      "Decouple SendBackDialog and IssueFilterBar WithoutUnbrokenOverflowTokenIn320pxSubtaskRows",
     status: "todo",
     parentIssueId: "sub-parent",
+  },
+  {
+    id: "sub-empty",
+    identifier: "ARM-13",
+    title: "Issue without subtasks yet",
+    status: "backlog",
+    parentIssueId: null,
   },
 ];
 
@@ -630,7 +636,7 @@ export function PreviewApp() {
             <Stack gap={3}>
               <Heading level={3}>Agent Logos &amp; Badges (13 bundled SVGs + fallbacks)</Heading>
               <Stack direction="horizontal" gap={2} wrap="wrap" vAlign="center">
-                {ALL_AGENT_LOGO_KEYS.map((key) => (
+                {AGENT_LOGO_KEYS.map((key) => (
                   <AgentLogo key={key} harness={key} size="md" />
                 ))}
                 <AgentLogo harness="custom-bot" size="md" />
@@ -669,7 +675,7 @@ export function PreviewApp() {
                 }}
                 idPrefix="preview-issue-filter"
               />
-              <DenseRowList>
+              <DenseRowList label="Sample domain issues">
                 {visibleIssues.length === 0 ? (
                   <EmptyState
                     icon={<Icon icon={Inbox} />}
@@ -683,14 +689,14 @@ export function PreviewApp() {
                       leading={<StatusPill status={item.status} size="sm" />}
                       meta={<PriorityBadge priority={item.priority} size="sm" />}
                       title={
-                        <>
+                        <Stack direction="horizontal" gap={1.5} wrap="wrap" vAlign="center">
                           <Text as="span" type="code" color="secondary">
                             {item.identifier}
                           </Text>
                           <Text as="span" type="body" weight="medium">
                             {item.title}
                           </Text>
-                        </>
+                        </Stack>
                       }
                     />
                   ))
@@ -748,6 +754,25 @@ export function PreviewApp() {
                     compact
                     showReorder={false}
                   />
+                  <IssuePriorityControls
+                    issueId="preview-dom-3"
+                    priority="low"
+                    onChangePriority={() => {}}
+                    compact
+                    showReorder={false}
+                    isDisabled
+                  />
+                </Stack>
+                <Stack gap={2} width="min(100%, 16rem)">
+                  <IssueLabels
+                    attachedLabels={[DOMAIN_LABELS[0]!]}
+                    availableLabels={DOMAIN_LABELS}
+                    canEdit
+                    isDisabled
+                    selectId="preview-issue-labels-disabled"
+                    onAttach={() => {}}
+                    onDetach={() => {}}
+                  />
                 </Stack>
               </Stack>
               <Divider />
@@ -791,6 +816,7 @@ export function PreviewApp() {
                 }}
               />
               <Subtasks issue={subtaskItems[1]!} issues={subtaskItems} />
+              <Subtasks issue={subtaskItems[3]!} issues={subtaskItems} />
             </Stack>
           </Card>
 

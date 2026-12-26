@@ -47,6 +47,16 @@ export function SendBackDialog({
   const [body, setBody] = useState("");
   const [error, setError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
+  const [prevKey, setPrevKey] = useState(`${issue.id}:${String(isOpen)}`);
+
+  const currentKey = `${issue.id}:${String(isOpen)}`;
+  if (currentKey !== prevKey) {
+    setPrevKey(currentKey);
+    if (!isOpen || !prevKey.startsWith(`${issue.id}:`)) {
+      setBody("");
+      setError(undefined);
+    }
+  }
 
   const formId = `send-back-issue-form-${issue.id}`;
   const trimmed = body.trim();

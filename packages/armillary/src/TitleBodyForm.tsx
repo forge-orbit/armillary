@@ -1,10 +1,10 @@
-import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { FormLayout } from "@astryxdesign/core/FormLayout";
 import { Stack } from "@astryxdesign/core/Stack";
 import type { FormEvent, ReactNode } from "react";
 import { useState } from "react";
+import { FeedbackBanner } from "./FeedbackBanner.tsx";
 import { TextField } from "./fields.tsx";
 import {
   IssueMentionTextArea,
@@ -108,7 +108,7 @@ export function TitleBodyForm({
       <FormLayout>
         {hasConflict && (
           <Stack data-editor-conflict-warning="">
-            <Banner
+            <FeedbackBanner
               status="warning"
               title={conflictTitle ?? "Updated elsewhere while you were editing"}
               description={
@@ -117,17 +117,19 @@ export function TitleBodyForm({
                   ? "Your unsaved edits are preserved. Saving will overwrite the latest version."
                   : "Reload to see the latest version before saving.")
               }
-              endContent={
-                onReloadLatest !== undefined ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    label="Reload latest"
-                    onClick={onReloadLatest}
-                  />
-                ) : undefined
-              }
+              {...(onReloadLatest !== undefined
+                ? {
+                    endContent: (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        label="Reload latest"
+                        onClick={onReloadLatest}
+                      />
+                    ),
+                  }
+                : {})}
             />
           </Stack>
         )}
@@ -165,7 +167,7 @@ export function TitleBodyForm({
             onChange={createMore.onChange}
           />
         )}
-        {error !== undefined && <Banner status="error" role="alert" title={error} />}
+        {error !== undefined && <FeedbackBanner status="error" role="alert" title={error} />}
         <Stack direction="horizontal" hAlign="start" gap={2} wrap="wrap">
           <Button
             type="submit"

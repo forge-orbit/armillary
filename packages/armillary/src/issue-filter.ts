@@ -52,6 +52,10 @@ export const ISSUE_SORT_OPTIONS: readonly {
   { value: "number_desc", label: "Sort: Key (newest)" },
 ];
 
+export function isIssueSortKey(value: string): value is IssueSortKey {
+  return ISSUE_SORT_OPTIONS.some((option) => option.value === value);
+}
+
 const ASSIGNEE_UNASSIGNED = "__unassigned__";
 const ASSIGNEE_ANY_HUMAN = "__any_human__";
 
@@ -64,7 +68,10 @@ function actorKey(actor: {
   return "";
 }
 
-function actorLabel(actor: { displayName: string; agentId?: string | null | undefined }): string {
+function formatFilterActorLabel(actor: {
+  displayName: string;
+  agentId?: string | null | undefined;
+}): string {
   return actor.agentId != null ? `${actor.displayName} (Agent)` : actor.displayName;
 }
 
@@ -116,7 +123,7 @@ export function buildIssueFilterConfig(
     }
     const creatorKey = actorKey(issue.createdBy);
     if (creatorKey !== "" && !authorMap.has(creatorKey)) {
-      authorMap.set(creatorKey, actorLabel(issue.createdBy));
+      authorMap.set(creatorKey, formatFilterActorLabel(issue.createdBy));
     }
   }
 
@@ -270,7 +277,9 @@ export function buildIssueFilterConfig(
 
 function matchesAssigneeValue(issue: FilterableIssue, value: string): boolean {
   if (value === ASSIGNEE_UNASSIGNED) return issue.assignee === null;
-  if (value === ASSIGNEE_ANY_HUMAN) return issue.assignee !== null;
+  if (value === ASSIGNEE_ANY_HUMAN) {
+    return issue.assignee !== null && issue.assignee.agentId == null;
+  }
   return issue.assignee !== null && actorKey(issue.assignee) === value;
 }
 

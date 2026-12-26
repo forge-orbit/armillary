@@ -1,4 +1,3 @@
-import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Divider } from "@astryxdesign/core/Divider";
@@ -10,6 +9,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import type { FormEvent } from "react";
 import { useState } from "react";
+import { FeedbackBanner } from "./FeedbackBanner.tsx";
 import { TextField } from "./fields.tsx";
 import { type IssueStatus, StatusPill } from "./StatusPill.tsx";
 
@@ -77,18 +77,17 @@ export function Subtasks({
   }
 
   const isSubtask = issue.parentIssueId !== null;
+  const isComplete = subtasks.length > 0 && completed === subtasks.length;
 
-  return (
-    <Stack gap={4} data-subtasks-section="">
-      <Divider />
-      <Stack gap={3}>
-        {isSubtask && (
+  if (isSubtask) {
+    return (
+      <Stack gap={4} data-subtasks-section="">
+        <Divider />
+        <Stack gap={3}>
           <Heading level={2} color="inherit">
             Subtasks
           </Heading>
-        )}
-        {isSubtask ? (
-          parent !== undefined ? (
+          {parent !== undefined ? (
             <Text as="p" display="block" type="supporting" color="secondary">
               Subtask of{" "}
               <Link href={resolveIssueHref(parent)}>
@@ -99,93 +98,98 @@ export function Subtasks({
             <Text as="p" display="block" type="supporting" color="secondary">
               Subtask of another issue.
             </Text>
-          )
+          )}
+        </Stack>
+      </Stack>
+    );
+  }
+
+  return (
+    <Stack gap={4} data-subtasks-section="">
+      <Divider />
+      <Stack gap={3}>
+        <Stack direction="horizontal" justify="between" vAlign="center" gap={2} wrap="wrap">
+          <Heading level={2} color="inherit">
+            Subtasks
+          </Heading>
+          <Token
+            label={`${completed} of ${subtasks.length} complete`}
+            color={isComplete ? "green" : "gray"}
+            size="sm"
+            data-subtask-count={String(subtasks.length)}
+            data-completed-subtask-count={String(completed)}
+          />
+        </Stack>
+        {subtasks.length > 0 && (
+          <ProgressBar
+            label="Subtask progress"
+            isLabelHidden
+            value={(completed / subtasks.length) * 100}
+            variant={isComplete ? "success" : "accent"}
+          />
+        )}
+        {subtasks.length === 0 ? (
+          <Text as="p" display="block" type="supporting" color="secondary">
+            No subtasks yet.
+          </Text>
         ) : (
-          <>
-            <Stack direction="horizontal" justify="between" vAlign="center" gap={2} wrap="wrap">
-              <Heading level={2} color="inherit">
-                Subtasks
-              </Heading>
-              <Token
-                label={`${completed} of ${subtasks.length} complete`}
-                color={subtasks.length > 0 && completed === subtasks.length ? "green" : "gray"}
+          <Stack as="ul" gap={2}>
+            {subtasks.map((subtask) => (
+              <Stack
+                as="li"
+                key={subtask.id}
+                data-subtask-id={subtask.id}
+                data-subtask-status={subtask.status}
+              >
+                <Card variant="muted" padding={2}>
+                  <Stack
+                    direction="horizontal"
+                    justify="between"
+                    vAlign="center"
+                    gap={2}
+                    wrap="wrap"
+                  >
+                    <Stack direction="horizontal" gap={1.5} vAlign="center" wrap="wrap">
+                      <Text as="span" type="code" color="secondary">
+                        {subtask.identifier}
+                      </Text>
+                      <Link href={resolveIssueHref(subtask)} color="primary" weight="medium">
+                        {subtask.title}
+                      </Link>
+                    </Stack>
+                    <StatusPill status={subtask.status} size="sm" />
+                  </Stack>
+                </Card>
+              </Stack>
+            ))}
+          </Stack>
+        )}
+        {canContribute && onCreateSubtask !== undefined && (
+          <form onSubmit={(event) => void onCreate(event)}>
+            <Stack direction="horizontal" gap={2} vAlign="end" wrap="wrap">
+              <TextField
+                label="Subtask name"
+                id={inputId}
+                htmlName="title"
+                value={title}
+                onChange={setTitle}
+                maxLength={200}
+                placeholder="Add a subtask…"
+                width="min(100%, 24rem)"
+                required
+              />
+              <Button
+                type="submit"
                 size="sm"
-                data-subtask-count={String(subtasks.length)}
-                data-completed-subtask-count={String(completed)}
+                label="Create subtask"
+                variant="secondary"
+                isDisabled={saving}
+                isLoading={saving}
               />
             </Stack>
-            {subtasks.length > 0 && (
-              <ProgressBar
-                label="Subtask progress"
-                isLabelHidden
-                value={(completed / subtasks.length) * 100}
-                variant="success"
-              />
-            )}
-            {subtasks.length === 0 ? (
-              <Text as="p" display="block" type="supporting" color="secondary">
-                No subtasks yet.
-              </Text>
-            ) : (
-              <Stack as="ul" gap={2}>
-                {subtasks.map((subtask) => (
-                  <Stack
-                    as="li"
-                    key={subtask.id}
-                    data-subtask-id={subtask.id}
-                    data-subtask-status={subtask.status}
-                  >
-                    <Card variant="muted" padding={2}>
-                      <Stack
-                        direction="horizontal"
-                        justify="between"
-                        vAlign="center"
-                        gap={2}
-                        wrap="wrap"
-                      >
-                        <Stack direction="horizontal" gap={1.5} vAlign="center" wrap="wrap">
-                          <Text as="span" type="code" color="secondary">
-                            {subtask.identifier}
-                          </Text>
-                          <Link href={resolveIssueHref(subtask)} color="primary" weight="medium">
-                            {subtask.title}
-                          </Link>
-                        </Stack>
-                        <StatusPill status={subtask.status} size="sm" />
-                      </Stack>
-                    </Card>
-                  </Stack>
-                ))}
-              </Stack>
-            )}
-            {canContribute && onCreateSubtask !== undefined && (
-              <form onSubmit={(event) => void onCreate(event)}>
-                <Stack direction="horizontal" gap={2} vAlign="end" wrap="wrap">
-                  <TextField
-                    label="Subtask name"
-                    id={inputId}
-                    htmlName="title"
-                    value={title}
-                    onChange={setTitle}
-                    maxLength={200}
-                    placeholder="Add a subtask…"
-                    width="min(100%, 24rem)"
-                    required
-                  />
-                  <Button
-                    type="submit"
-                    size="sm"
-                    label="Create subtask"
-                    variant="secondary"
-                    isDisabled={saving}
-                    isLoading={saving}
-                  />
-                </Stack>
-              </form>
-            )}
-            {error !== undefined && <Banner status="error" role="alert" title={error} />}
-          </>
+          </form>
         )}
+        {error !== undefined && <FeedbackBanner status="error" role="alert" title={error} />}
       </Stack>
     </Stack>
   );

@@ -102,19 +102,27 @@ try {
     await page.locator("[data-mermaid] svg").waitFor({ state: "visible", timeout: 10_000 });
     await page.evaluate(() => document.fonts.ready);
 
-    // Ensure all 13 bundled agent logo images rendered cleanly.
+    // Ensure all 13 distinct bundled agent logo keys loaded cleanly and fallbacks rendered.
     const logoCheck = await page.evaluate(() => {
       const imgs = [...document.querySelectorAll("[data-agent-logo-img]")];
+      const keys = new Set(
+        imgs.map((img) => img.getAttribute("data-agent-logo-key")).filter(Boolean),
+      );
       const broken = imgs
         .filter(
           (img) => !(img instanceof HTMLImageElement) || !img.complete || img.naturalWidth === 0,
         )
         .map((img) => img.getAttribute("data-agent-logo-key"));
-      return { total: imgs.length, broken };
+      const fallbackCount = document.querySelectorAll('[data-agent-logo-state="fallback"]').length;
+      return { total: imgs.length, distinctKeys: keys.size, broken, fallbackCount };
     });
-    if (logoCheck.total < 13 || logoCheck.broken.length > 0) {
+    if (
+      logoCheck.distinctKeys !== 13 ||
+      logoCheck.broken.length > 0 ||
+      logoCheck.fallbackCount === 0
+    ) {
       failures.push(
-        `${entry.scheme} ${entry.width}x${entry.height}: agent logos total=${logoCheck.total} broken=${JSON.stringify(logoCheck.broken)}`,
+        `${entry.scheme} ${entry.width}x${entry.height}: agent logos distinct=${logoCheck.distinctKeys} total=${logoCheck.total} fallbacks=${logoCheck.fallbackCount} broken=${JSON.stringify(logoCheck.broken)}`,
       );
     }
 
@@ -234,6 +242,12 @@ try {
   await page.getByRole("button", { name: "Open send-back dialog" }).click();
   const sendBackDialog = page.getByRole("dialog", { name: /Send ARM-9 back for changes/i });
   await sendBackDialog.waitFor({ timeout: 3000 });
+  const sendBackText = (await sendBackDialog.textContent()) ?? "";
+  if (!/moves back to Todo/i.test(sendBackText) || /in progress/i.test(sendBackText)) {
+    failures.push(
+      `SendBackDialog copy must mention moving back to Todo (never In Progress): ${sendBackText}`,
+    );
+  }
   const sendBackSubmit = sendBackDialog.getByRole("button", { name: "Send back" });
   if (!(await sendBackSubmit.isDisabled())) {
     failures.push("SendBackDialog submit button should be disabled when feedback is empty");
@@ -264,13 +278,22 @@ try {
   await newTagPill.waitFor({ state: "hidden" });
   console.log("[interactive] KnowledgeTagsInput add/validate/remove passed");
 
-  // Ticket 06: IssueFilterBar scope change and reset.
+  // Ticket 06: IssueFilterBar scope change filters rows and reset restores them.
+  const domainIssueList = page.getByRole("list", { name: "Sample domain issues" });
   await page.locator('[data-issue-scope="review"]').click();
-  await page.getByRole("button", { name: "Reset" }).click();
-  const allPressed = await page.locator('[data-issue-scope="all"]').getAttribute("aria-pressed");
-  if (allPressed !== "true") {
+  const filteredRows = await domainIssueList.getByRole("listitem").count();
+  const filteredText = (await domainIssueList.textContent()) ?? "";
+  if (filteredRows !== 1 || !filteredText.includes("ARM-9")) {
     failures.push(
-      `Expected IssueFilterBar 'all' scope aria-pressed=true after reset, got '${allPressed}'`,
+      `Expected IssueFilterBar 'review' to show only ARM-9, got ${filteredRows} rows: ${filteredText}`,
+    );
+  }
+  await page.getByRole("button", { name: "Reset" }).click();
+  const restoredRows = await domainIssueList.getByRole("listitem").count();
+  const allPressed = await page.locator('[data-issue-scope="all"]').getAttribute("aria-pressed");
+  if (allPressed !== "true" || restoredRows !== 3) {
+    failures.push(
+      `Expected IssueFilterBar reset to restore 3 rows and all aria-pressed=true, got rows=${restoredRows} aria-pressed='${allPressed}'`,
     );
   }
   console.log("[interactive] IssueFilterBar scope change & reset passed");

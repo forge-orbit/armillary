@@ -49,54 +49,20 @@ export function ResourceLoadError({
 }: ResourceLoadErrorProps) {
   const { title, noun } = labels[resource];
   const resolvedStatus = status ?? extractErrorStatus(error);
-
-  if (resolvedStatus === 401) {
-    return (
-      <Stack gap={4}>
-        <Heading level={1} color="inherit">
-          {title}
-        </Heading>
-        <Text as="p" display="block" type="inherit" color="inherit" role="alert">
-          Sign in to view this {noun}.
-        </Text>
-        <Text as="p" display="block" type="inherit" color="inherit">
-          <Link href={signInHref}>Sign in</Link>
-        </Text>
-      </Stack>
-    );
-  }
-
-  if (resolvedStatus === 404) {
-    return (
-      <Stack gap={4}>
-        <Heading level={1} color="inherit">
-          {title}
-        </Heading>
-        <Text as="p" display="block" type="inherit" color="inherit" role="alert">
-          This {noun} does not exist or is not available to you.
-        </Text>
-        <Text as="p" display="block" type="inherit" color="inherit">
-          <Link href={homeHref}>{homeLabel}</Link>
-        </Text>
-      </Stack>
-    );
-  }
-
-  if (resolvedStatus === 403) {
-    return (
-      <Stack gap={4}>
-        <Heading level={1} color="inherit">
-          {title}
-        </Heading>
-        <Text as="p" display="block" type="inherit" color="inherit" role="alert">
-          You do not have permission to view this {noun}.
-        </Text>
-        <Text as="p" display="block" type="inherit" color="inherit">
-          <Link href={homeHref}>{homeLabel}</Link>
-        </Text>
-      </Stack>
-    );
-  }
+  const content =
+    resolvedStatus === 401
+      ? { message: `Sign in to view this ${noun}.`, link: { href: signInHref, label: "Sign in" } }
+      : resolvedStatus === 404
+        ? {
+            message: `This ${noun} does not exist or is not available to you.`,
+            link: { href: homeHref, label: homeLabel },
+          }
+        : resolvedStatus === 403
+          ? {
+              message: `You do not have permission to view this ${noun}.`,
+              link: { href: homeHref, label: homeLabel },
+            }
+          : { message: `Could not load this ${noun}. Check your connection and try again.` };
 
   return (
     <Stack gap={4}>
@@ -104,8 +70,13 @@ export function ResourceLoadError({
         {title}
       </Heading>
       <Text as="p" display="block" type="inherit" color="inherit" role="alert">
-        Could not load this {noun}. Check your connection and try again.
+        {content.message}
       </Text>
+      {content.link !== undefined && (
+        <Text as="p" display="block" type="inherit" color="inherit">
+          <Link href={content.link.href}>{content.link.label}</Link>
+        </Text>
+      )}
     </Stack>
   );
 }

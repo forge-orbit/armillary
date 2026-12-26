@@ -2,8 +2,8 @@ import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Stack } from "@astryxdesign/core/Stack";
-import { Text } from "@astryxdesign/core/Text";
 import { useState } from "react";
+import { FeedbackBanner } from "./FeedbackBanner.tsx";
 import {
   type IssuePriority,
   PRIORITY_BADGE_LABELS,
@@ -132,11 +132,7 @@ export function IssuePriorityControls({
           />
         </Stack>
       )}
-      {error !== undefined && (
-        <Text type="supporting" color="inherit" role="alert">
-          {error}
-        </Text>
-      )}
+      {error !== undefined && <FeedbackBanner status="error" role="alert" title={error} />}
     </Stack>
   );
 }

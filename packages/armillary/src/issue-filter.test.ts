@@ -7,6 +7,7 @@ import {
   countIssueScopes,
   type FilterableIssue,
   filterAndSortIssues,
+  isIssueSortKey,
 } from "./issue-filter.ts";
 import { IssueFilterBar } from "./IssueFilterBar.tsx";
 import type { LabelItem } from "./LabelPill.tsx";
@@ -152,9 +153,18 @@ describe("issue-filter", () => {
     ).toEqual(["i-1"]);
   });
 
-  it("supports assignee, label, agent session, and dependency filters", () => {
+  it("supports human-only assignee filters, label filters, agent session, and dependency filters", () => {
+    const withAgentAssigned: FilterableIssue[] = [
+      ...sampleIssues,
+      makeIssue({
+        id: "i-4",
+        number: 4,
+        title: "Agent owned task",
+        assignee: agentActor,
+      }),
+    ];
     const humanAssigned = filterAndSortIssues({
-      issues: sampleIssues,
+      issues: withAgentAssigned,
       scope: "all",
       filters: [
         { field: "assignee", operator: "is", value: { type: "enum", value: "__any_human__" } },
@@ -163,6 +173,8 @@ describe("issue-filter", () => {
       activeSessionIssueIds: liveSessions,
     });
     expect(humanAssigned.map((i) => i.id)).toEqual(["i-1", "i-2"]);
+    expect(isIssueSortKey("updated")).toBe(true);
+    expect(isIssueSortKey("unknown")).toBe(false);
 
     const unlabeled = filterAndSortIssues({
       issues: sampleIssues,

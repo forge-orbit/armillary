@@ -1,4 +1,3 @@
-import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
@@ -6,6 +5,7 @@ import { Selector } from "@astryxdesign/core/Selector";
 import { Stack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { useState } from "react";
+import { FeedbackBanner } from "./FeedbackBanner.tsx";
 import { type LabelItem, LabelPill } from "./LabelPill.tsx";
 
 export interface IssueLabelsProps {
@@ -38,31 +38,29 @@ export function IssueLabels({
   );
   const busy = saving || isDisabled;
 
-  async function handleAttach() {
-    if (selected === "" || onAttach === undefined) return;
+  async function runAction(action: () => Promise<void> | void, fallbackMessage: string) {
     setSaving(true);
     setError(undefined);
     try {
-      await onAttach(selected);
-      setSelected("");
+      await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not attach the label.");
+      setError(cause instanceof Error ? cause.message : fallbackMessage);
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleDetach(labelId: string) {
+  function handleAttach() {
+    if (selected === "" || onAttach === undefined) return;
+    void runAction(async () => {
+      await onAttach(selected);
+      setSelected("");
+    }, "Could not attach the label.");
+  }
+
+  function handleDetach(labelId: string) {
     if (onDetach === undefined) return;
-    setSaving(true);
-    setError(undefined);
-    try {
-      await onDetach(labelId);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not detach the label.");
-    } finally {
-      setSaving(false);
-    }
+    void runAction(() => onDetach(labelId), "Could not detach the label.");
   }
 
   return (
@@ -95,7 +93,7 @@ export function IssueLabels({
                   size="sm"
                   icon={<Icon icon="close" size="xsm" />}
                   isDisabled={busy}
-                  onClick={() => void handleDetach(label.id)}
+                  onClick={() => handleDetach(label.id)}
                 />
               )}
             </Stack>
@@ -122,12 +120,12 @@ export function IssueLabels({
               variant="secondary"
               size="sm"
               isDisabled={busy || selected === ""}
-              onClick={() => void handleAttach()}
+              onClick={handleAttach}
             />
           </Stack>
         </Stack>
       )}
-      {error !== undefined && <Banner status="error" role="alert" title={error} />}
+      {error !== undefined && <FeedbackBanner status="error" role="alert" title={error} />}
     </Stack>
   );
 }

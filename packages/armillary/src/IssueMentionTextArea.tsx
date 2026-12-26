@@ -268,30 +268,34 @@ export function IssueMentionTextArea({
 
   function insertSuggestion(suggestion: Suggestion) {
     if (mention === null) return;
-    const next = `${value.slice(0, mention.start)}${suggestion.token} `;
-    setDraft(next);
-    setDismissedAt(null);
-    setSelectedIndex(0);
-    requestAnimationFrame(() => {
-      const target = activeRef.current;
-      if (target === null) return;
-      target.focus();
-      target.setSelectionRange(next.length, next.length);
+    const prefix = value.slice(0, mention.start);
+    const insert = `${suggestion.token} `;
+    const next = `${prefix}${insert}`;
+    commitEdit({
+      value: next,
+      selectionStart: next.length,
+      selectionEnd: next.length,
     });
   }
 
   async function uploadFiles(files: FileList | File[] | null) {
     if (onUploadFile === undefined || files === null) return;
+    const fileList = Array.from(files);
+    if (fileList.length === 0) return;
+
     const el = activeRef.current;
-    for (const file of Array.from(files)) {
-      const uploadPlaceholder = attachmentPlaceholder(file.name, String(++uploadSequence.current));
-      const start = el?.selectionStart ?? valueRef.current.length;
-      const end = el?.selectionEnd ?? valueRef.current.length;
-      setDraft(
-        `${valueRef.current.slice(0, start)}${uploadPlaceholder}\n${valueRef.current.slice(end)}`,
-      );
-      setUploading((count) => count + 1);
-      setUploadError(null);
+    const start = el?.selectionStart ?? valueRef.current.length;
+    const end = el?.selectionEnd ?? valueRef.current.length;
+    const uploads = fileList.map((file) => ({
+      file,
+      placeholder: attachmentPlaceholder(file.name, String(++uploadSequence.current)),
+    }));
+    const block = uploads.map((entry) => `${entry.placeholder}\n`).join("");
+    setDraft(`${valueRef.current.slice(0, start)}${block}${valueRef.current.slice(end)}`);
+    setUploading((count) => count + uploads.length);
+    setUploadError(null);
+
+    for (const { file, placeholder: uploadPlaceholder } of uploads) {
       try {
         const uploaded = await onUploadFile(file);
         const edit = replaceAttachmentPlaceholder(
