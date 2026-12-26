@@ -68,13 +68,13 @@ try {
   browser = await chromium.launch(executablePath ? { executablePath } : {});
 
   const matrix = [
-    { width: 1440, height: 900, scheme: "light", hasTouch: false, shot: "t01-light-1440.png" },
-    { width: 1440, height: 900, scheme: "dark", hasTouch: false, shot: "t01-dark-1440.png" },
+    { width: 1440, height: 900, scheme: "light", hasTouch: false, shot: "t02-light-1440.png" },
+    { width: 1440, height: 900, scheme: "dark", hasTouch: false, shot: "t02-dark-1440.png" },
     { width: 1440, height: 900, scheme: "light", hasTouch: true },
     { width: 820, height: 1024, scheme: "light", hasTouch: true },
     { width: 390, height: 844, scheme: "dark", hasTouch: false },
-    { width: 390, height: 844, scheme: "dark", hasTouch: true, shot: "t01-dark-390.png" },
-    { width: 320, height: 740, scheme: "light", hasTouch: true, shot: "t01-light-320.png" },
+    { width: 390, height: 844, scheme: "dark", hasTouch: true, shot: "t02-dark-390.png" },
+    { width: 320, height: 740, scheme: "light", hasTouch: true, shot: "t02-light-320.png" },
   ];
 
   for (const entry of matrix) {
@@ -95,7 +95,7 @@ try {
     page.on("pageerror", (err) => consoleErrors.push(err.message));
 
     await page.goto(baseUrl, { waitUntil: "networkidle" });
-    await page.getByRole("heading", { name: "Armillary Theme Preview" }).waitFor();
+    await page.getByRole("heading", { name: "Armillary Preview" }).waitFor();
     await page.evaluate(() => document.fonts.ready);
 
     const expectedRem = entry.hasTouch ? undefined : 2;
@@ -135,7 +135,11 @@ try {
   });
   const page = await interactiveContext.newPage();
   await page.goto(baseUrl, { waitUntil: "networkidle" });
-  await page.getByRole("heading", { name: "Armillary Theme Preview" }).waitFor();
+  await page.getByRole("heading", { name: "Armillary Preview" }).waitFor();
+
+  await page.getByRole("button", { name: "Trigger toast" }).click();
+  await page.getByRole("button", { name: "Dismiss note" }).waitFor({ timeout: 3000 });
+  console.log("[interactive] toast with ToastActionButton passed");
 
   for (const [radioName, expectedAttr, expectedStored] of [
     ["Dark", "dark", "dark"],

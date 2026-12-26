@@ -19,7 +19,8 @@
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.16",
-    "@forge-orbit/armillary-theme": "workspace:*"
+    "@forge-orbit/armillary-theme": "workspace:*",
+    "lucide-react": "1.76.0"
   },
   "peerDependencies": {
     "react": "^19.0.0",

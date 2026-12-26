@@ -1,34 +1,40 @@
-import { Badge } from "@astryxdesign/core/Badge";
-import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Divider } from "@astryxdesign/core/Divider";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Icon } from "@astryxdesign/core/Icon";
+import { Link } from "@astryxdesign/core/Link";
 import { Section } from "@astryxdesign/core/Section";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Stack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Theme } from "@astryxdesign/core/theme";
-import { Token } from "@astryxdesign/core/Token";
-import { armillaryPackageName } from "@forge-orbit/armillary";
-import { armillaryTheme, armillaryThemeSlug } from "@forge-orbit/armillary-theme";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { useToast } from "@astryxdesign/core/Toast";
+import {
+  DenseRow,
+  DenseRowList,
+  EmptyState,
+  FeedbackBanner,
+  LoadingRows,
+  PageFrame,
+  PageHeader,
+  PRIORITY_BADGE_LEVELS,
+  PriorityBadge,
+  STATUS_PILL_KINDS,
+  StatusPill,
+  ToastActionButton,
+} from "@forge-orbit/armillary";
+import { armillaryTheme } from "@forge-orbit/armillary-theme";
+import { Inbox, Monitor, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 
 type AppearanceMode = "system" | "light" | "dark";
 
 const STORAGE_KEY = "armillary.appearance";
 
-const SEMANTIC_ROLES = [
-  { role: "Brand", token: "--armillary-orange", note: "Identity mark only" },
-  { role: "Primary action", token: "--armillary-accent", note: "Ink foreground/action contrast" },
-  { role: "Agent activity", token: "--armillary-agent", note: "Teal live state" },
-  { role: "Attention", token: "--armillary-attention-text", note: "Amber review/input cues" },
-] as const;
-
 export function PreviewApp() {
+  const showToast = useToast();
   const [mode, setMode] = useState<AppearanceMode>(() => {
     if (typeof document !== "undefined") {
       const initial = document.documentElement.dataset.theme;
@@ -54,71 +60,202 @@ export function PreviewApp() {
     }
   }
 
+  function triggerToast() {
+    showToast({
+      type: "info",
+      body: "Preview toast triggered. Actions use ToastActionButton instead of raw Link.",
+      endContent: (
+        <ToastActionButton
+          label="Dismiss note"
+          onClick={() => {
+            showToast({ type: "info", body: "Toast action invoked." });
+          }}
+        />
+      ),
+    });
+  }
+
   return (
     <Theme theme={armillaryTheme} mode={mode}>
-      <Stack as="main" gap={6} padding={6} maxWidth="52rem">
-        <Stack direction="horizontal" align="start" justify="between" gap={3} wrap="wrap">
-          <Stack gap={1}>
-            <Stack direction="horizontal" gap={2} align="center" wrap="wrap">
-              <Heading level={1}>Armillary Theme Preview</Heading>
-              <Token label={armillaryThemeSlug} color="gray" size="sm" />
-              <Badge label="4" />
-            </Stack>
-            <Text as="p" display="block" type="supporting" color="secondary">
-              Foundation shell verifying the {armillaryThemeSlug} Theme for {armillaryPackageName}{" "}
-              across light, dark, and system appearances.
-            </Text>
-          </Stack>
-          <SegmentedControl label="Appearance" size="sm" value={mode} onChange={handleModeChange}>
-            <SegmentedControlItem
-              value="system"
-              label="System"
-              isLabelHidden
-              icon={<Icon icon={Monitor} size="sm" color="inherit" />}
-            />
-            <SegmentedControlItem
-              value="light"
-              label="Light"
-              isLabelHidden
-              icon={<Icon icon={Sun} size="sm" color="inherit" />}
-            />
-            <SegmentedControlItem
-              value="dark"
-              label="Dark"
-              isLabelHidden
-              icon={<Icon icon={Moon} size="sm" color="inherit" />}
-            />
-          </SegmentedControl>
-        </Stack>
-
-        <Divider />
+      <PageFrame as="main" width="detail" gap={6} paddingBlock={6}>
+        <PageHeader
+          breadcrumbs={[
+            <Link key="org" href="#top">
+              Forge Orbit
+            </Link>,
+            <Link key="repo" href="#top">
+              Armillary
+            </Link>,
+            <Text key="current" as="span" type="inherit" color="secondary">
+              Layout &amp; Status Preview
+            </Text>,
+          ]}
+          title="Armillary Preview"
+          badge="v0.1.0"
+          statusToken={<StatusPill status="active_agent" label="Ticket 02" />}
+          subtitle="Showcasing layout, status, priority, and feedback Armillary Components across light, dark, and responsive viewports."
+          hasDivider
+          actions={
+            <>
+              <SegmentedControl
+                label="Appearance"
+                size="sm"
+                value={mode}
+                onChange={handleModeChange}
+              >
+                <SegmentedControlItem
+                  value="system"
+                  label="System"
+                  isLabelHidden
+                  icon={<Icon icon={Monitor} size="sm" color="inherit" />}
+                />
+                <SegmentedControlItem
+                  value="light"
+                  label="Light"
+                  isLabelHidden
+                  icon={<Icon icon={Sun} size="sm" color="inherit" />}
+                />
+                <SegmentedControlItem
+                  value="dark"
+                  label="Dark"
+                  isLabelHidden
+                  icon={<Icon icon={Moon} size="sm" color="inherit" />}
+                />
+              </SegmentedControl>
+              <Button
+                label="Trigger toast"
+                variant="primary"
+                data-preview-action=""
+                onClick={triggerToast}
+              />
+            </>
+          }
+        />
 
         <Section>
           <Stack gap={3}>
-            <Heading level={2}>Semantic roles</Heading>
+            <Heading level={2}>Status pills &amp; priority badges</Heading>
             <Card padding={4}>
               <Stack gap={3}>
-                {SEMANTIC_ROLES.map((item) => (
-                  <Stack
-                    key={item.token}
-                    direction="horizontal"
-                    align="center"
-                    justify="between"
-                    gap={2}
-                    wrap="wrap"
-                  >
-                    <Stack gap={0.5}>
-                      <Text as="span" type="label" weight="medium">
-                        {item.role}
-                      </Text>
-                      <Text as="span" type="supporting" color="secondary">
-                        {item.note}
-                      </Text>
-                    </Stack>
-                    <Token label={item.token} color="gray" size="sm" />
-                  </Stack>
-                ))}
+                <Stack direction="horizontal" gap={2} wrap="wrap" align="center">
+                  {STATUS_PILL_KINDS.map((status) => (
+                    <StatusPill key={status} status={status} />
+                  ))}
+                </Stack>
+                <Stack direction="horizontal" gap={2} wrap="wrap" align="center">
+                  {STATUS_PILL_KINDS.slice(0, 4).map((status) => (
+                    <StatusPill key={`md-${status}`} status={status} size="md" />
+                  ))}
+                  <StatusPill
+                    status="needs_input"
+                    label="Needs input · waiting for architecture sign-off"
+                  />
+                </Stack>
+                <Divider />
+                <Stack direction="horizontal" gap={2} wrap="wrap" align="center">
+                  {PRIORITY_BADGE_LEVELS.map((priority) => (
+                    <PriorityBadge key={priority} priority={priority} />
+                  ))}
+                  {PRIORITY_BADGE_LEVELS.map((priority) => (
+                    <PriorityBadge key={`md-${priority}`} priority={priority} size="md" />
+                  ))}
+                </Stack>
               </Stack>
+            </Card>
+          </Stack>
+        </Section>
+
+        <Section>
+          <Stack gap={3}>
+            <Heading level={2}>Feedback banners, empty &amp; loading states</Heading>
+            <Stack gap={2}>
+              <FeedbackBanner
+                status="info"
+                title="Monochrome info surface"
+                description="Info banners scope Astryx semantic tokens to neutral ink and recessed surfaces."
+                endContent={
+                  <Button
+                    label="Show toast"
+                    variant="secondary"
+                    data-preview-action=""
+                    onClick={triggerToast}
+                  />
+                }
+              />
+              <FeedbackBanner
+                status="warning"
+                title="Long stress URL wrapping check"
+                description="https://github.com/forge-orbit/armillary/issues/8/comments#issuecomment-very-long-identifier-without-spaces"
+              />
+              <FeedbackBanner
+                status="error"
+                title="Validation error"
+                description="A required field failed validation."
+              />
+              <FeedbackBanner
+                status="success"
+                title="Checks passed"
+                description="All purity and WCAG AA contrast checks succeeded."
+              />
+            </Stack>
+            <Card padding={4}>
+              <Stack gap={4}>
+                <EmptyState
+                  icon={<Icon icon={Inbox} size="md" color="secondary" />}
+                  heading="No pending review items"
+                  description="When work is handed back for review, it appears here."
+                  action={
+                    <Button
+                      label="Refresh list"
+                      variant="secondary"
+                      data-preview-action=""
+                      onClick={triggerToast}
+                    />
+                  }
+                />
+                <Divider />
+                <LoadingRows rows={3} label="Loading sample rows" />
+              </Stack>
+            </Card>
+          </Stack>
+        </Section>
+
+        <Section>
+          <Stack gap={3}>
+            <Heading level={2}>Dense rows</Heading>
+            <Card padding={0}>
+              <DenseRowList label="Sample dense rows" hasOuterBorder={false}>
+                <DenseRow
+                  isInteractive
+                  leading={<StatusPill status="review" />}
+                  title="ARM-8 · Extract layout, status, priority, and feedback components"
+                  description="Compact unboxed row with hairline divider"
+                  meta={<PriorityBadge priority="high" />}
+                  trailing={
+                    <Button
+                      label="Inspect"
+                      variant="secondary"
+                      data-preview-action=""
+                      onClick={triggerToast}
+                    />
+                  }
+                />
+                <DenseRow
+                  isAttention
+                  leading={<StatusPill status="needs_input" />}
+                  title="StressIdentifierWithoutSpaces_2026_12_26_ArmillaryThemeTokenExtractionVerificationRecord"
+                  description="https://example.com/very/long/nested/path/that/must/wrap/cleanly/on-320px-screens"
+                  meta={<PriorityBadge priority="urgent" />}
+                  trailing={
+                    <Button
+                      label="Review"
+                      variant="secondary"
+                      data-preview-action=""
+                      onClick={triggerToast}
+                    />
+                  }
+                />
+              </DenseRowList>
             </Card>
           </Stack>
         </Section>
@@ -127,51 +264,25 @@ export function PreviewApp() {
           <Stack gap={3}>
             <Heading level={2}>Peer controls &amp; sizing</Heading>
             <Card padding={4}>
-              <Stack gap={4}>
-                <Stack direction="horizontal" gap={2} wrap="wrap" align="center">
-                  <Button label="Primary action" variant="primary" data-preview-action="" />
-                  <Button label="Secondary action" variant="secondary" data-preview-action="" />
-                  <Button label="Subtle action" variant="ghost" data-preview-action="" />
-                </Stack>
-                <Divider />
-                <Stack gap={3}>
-                  <TextInput
-                    label="Theme slug"
-                    value={sampleInput}
-                    onChange={setSampleInput}
-                    data-preview-control=""
-                  />
-                  <TextInput
-                    label="Token reference"
-                    value={secondInput}
-                    onChange={setSecondInput}
-                    isReadOnly
-                    data-preview-control=""
-                  />
-                </Stack>
+              <Stack gap={3}>
+                <TextInput
+                  label="Theme slug"
+                  value={sampleInput}
+                  onChange={setSampleInput}
+                  data-preview-control=""
+                />
+                <TextInput
+                  label="Token reference"
+                  value={secondInput}
+                  onChange={setSecondInput}
+                  isReadOnly
+                  data-preview-control=""
+                />
               </Stack>
             </Card>
           </Stack>
         </Section>
-
-        <Section>
-          <Stack gap={3}>
-            <Heading level={2}>Status surfaces</Heading>
-            <Stack gap={2}>
-              <Banner
-                status="info"
-                title="Theme foundation ready"
-                description="Built through the Astryx theme CLI with WCAG AA contrast verified in light and dark modes."
-              />
-              <Banner
-                status="warning"
-                title="Long stress text wrapping check"
-                description="https://github.com/forge-orbit/armillary/issues/8/comments#issuecomment-very-long-identifier-without-spaces"
-              />
-            </Stack>
-          </Stack>
-        </Section>
-      </Stack>
+      </PageFrame>
     </Theme>
   );
 }
