@@ -29,8 +29,7 @@
 
 [Orrery](https://github.com/forge-orbit/orrery) is self-hosted project management for teams of
 humans **and** AI agents. Its screens show work done by both: boards, issues, agent sessions, a
-needs-input inbox and a shared Markdown vault. We're building the design system **before** the
-product UI, so every screen shares one visual language and one set of parts from day one.
+needs-input inbox and a shared Markdown vault. Armillary will bring the patterns already used in Orrery into a shared theme and component library.
 
 Armillary also has a second audience: **agents.** In Orrery, agents write progress reports,
 review summaries and questions that the UI renders as tables, charts and forms. Armillary
@@ -125,6 +124,20 @@ dot's diameter, and don't use the mark below 16 px.
 - [ ] Content renderers with versioned schemas
 - [ ] Docs and a live preview (Storybook or Astryx's docs tooling)
 - [ ] First release consumed by Orrery's web app
+
+## Building with agents
+
+The [Armillary skill](.agents/skills/armillary/SKILL.md) guides design, implementation and
+browser verification. It works from the current Astryx primitives and the consuming app’s
+actual behavior. The proposed brand tokens above remain open for discussion.
+
+In Codex, try this prompt from the repository root.
+
+> Use $armillary to design an issue card for the board and the review queue. Show a long title,
+> a running agent and a blocked issue. Verify keyboard access and action sizes on phone and desktop.
+
+The skill includes an optional [measurement helper](.agents/skills/armillary/scripts/measure.mjs)
+for a Playwright preview or consumer test. It requires no published Armillary package.
 
 ## Contributing
 

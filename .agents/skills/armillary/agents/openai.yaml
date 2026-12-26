@@ -1,0 +1,4 @@
+interface:
+  display_name: "Armillary"
+  short_description: "Build and verify the Armillary design system"
+  default_prompt: "Use $armillary to build and verify a shared Astryx component using the Orrery design process."
