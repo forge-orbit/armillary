@@ -6,9 +6,13 @@ describe("Markdown", () => {
   it("sanitizes unsafe URL schemes while preserving safe and relative links", () => {
     expect(safeMarkdownUrl("javascript:alert(1)")).toBe("");
     expect(safeMarkdownUrl("data:text/html,<script>alert(1)</script>")).toBe("");
+    expect(safeMarkdownUrl("//evil.example/path")).toBe("");
     expect(safeMarkdownUrl("https://example.com/docs")).toBe("https://example.com/docs");
     expect(safeMarkdownUrl("mailto:team@example.com")).toBe("mailto:team@example.com");
     expect(safeMarkdownUrl("/projects/1/issues")).toBe("/projects/1/issues");
+
+    const unsafeHtml = renderToStaticMarkup(<Markdown>{"[click](javascript:alert(1))"}</Markdown>);
+    expect(unsafeHtml).not.toContain("javascript:");
   });
 
   it("renders GFM tables, issue refs with custom resolver, and mentions", () => {
@@ -25,6 +29,7 @@ describe("Markdown", () => {
           },
         ]}
         resolveIssueUrl={(ref) => `/work/${ref.identifier}`}
+        resolveMentionUrl={(actor) => `/team/${actor.type}/${actor.id}`}
       >
         {"See ARM-8 and @codex.\n\n| Col |\n| --- |\n| Val |"}
       </Markdown>,
@@ -33,6 +38,7 @@ describe("Markdown", () => {
     expect(html).toContain('href="/work/ARM-8"');
     expect(html).toContain("ARM-8");
     expect(html).toContain('data-mention-kind="agent"');
+    expect(html).toContain('data-color="teal"');
     expect(html).toMatch(/<table\b/);
     expect(html).toContain("Val");
   });

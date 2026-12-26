@@ -12,7 +12,7 @@ import { createElement, type ReactNode, useEffect, useId, useMemo, useState } fr
 import ReactMarkdown, { type Components, type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useResolvedAppearance } from "./appearance.tsx";
-import type { MentionActor } from "./mentions.ts";
+import { actorLabel, type MentionActor, mentionToken } from "./mentions.ts";
 
 export interface IssueReference {
   id: string;
@@ -106,10 +106,7 @@ function createMentionPlugin(
 ) {
   const byToken = new Map<string, MentionActor>();
   for (const actor of actors) {
-    byToken.set(
-      actor.type === "human" ? `@${actor.handle.toLowerCase()}` : `@${actor.slug.toLowerCase()}`,
-      actor,
-    );
+    byToken.set(mentionToken(actor).toLowerCase(), actor);
   }
 
   function transformChildren(parent: MdastNode) {
@@ -132,7 +129,7 @@ function createMentionPlugin(
         if (actor === undefined) continue;
         matched = true;
         if (start > cursor) next.push({ type: "text", value: text.slice(cursor, start) });
-        const label = actor.type === "human" ? (actor.displayName ?? actor.handle) : actor.name;
+        const label = actorLabel(actor);
         next.push({
           type: "link",
           url: resolveMentionUrl(actor),
@@ -152,10 +149,11 @@ function createMentionPlugin(
   };
 }
 
-/** Reject dangerous schemes while keeping relative links and http(s)/mailto/tel URLs. */
+/** Reject dangerous schemes and protocol-relative URLs while keeping relative and http(s)/mailto/tel links. */
 export function safeMarkdownUrl(url: string): string {
   // eslint-disable-next-line no-control-regex -- intentional: strip control characters from untrusted URLs.
   const value = url.replace(/[\u0000-\u001f\u007f]+/g, "").trim();
+  if (value.startsWith("//")) return "";
   const colon = value.indexOf(":");
   const boundaries = [value.indexOf("/"), value.indexOf("?"), value.indexOf("#")].filter(
     (index) => index >= 0,
@@ -173,6 +171,7 @@ const defaultIssueUrl = (ref: IssueReference): string => `/issues/${ref.id}`;
 
 let initializedTheme: "light" | "dark" | null = null;
 const mermaidCache = new Map<string, string>();
+let mermaidQueue: Promise<void> = Promise.resolve();
 
 function diagramId(source: string, instanceId: string): string {
   let hash = 0;
@@ -183,27 +182,39 @@ function diagramId(source: string, instanceId: string): string {
   return `armillary-mermaid-${Math.abs(hash).toString(36)}-${safeSuffix}`;
 }
 
-async function renderMermaid(
+function renderMermaid(
   source: string,
   scheme: "light" | "dark",
   instanceId: string,
 ): Promise<string> {
   const cacheKey = `${scheme}:${source}`;
   const cached = mermaidCache.get(cacheKey);
-  if (cached !== undefined) return cached;
+  if (cached !== undefined) return Promise.resolve(cached);
 
-  const { default: mermaid } = await import("mermaid");
-  if (initializedTheme !== scheme) {
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: "strict",
-      theme: scheme === "dark" ? "dark" : "neutral",
-    });
-    initializedTheme = scheme;
-  }
-  const { svg } = await mermaid.render(diagramId(source, instanceId), source);
-  mermaidCache.set(cacheKey, svg);
-  return svg;
+  const run = async (): Promise<string> => {
+    const again = mermaidCache.get(cacheKey);
+    if (again !== undefined) return again;
+
+    const { default: mermaid } = await import("mermaid");
+    if (initializedTheme !== scheme) {
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: "strict",
+        theme: scheme === "dark" ? "dark" : "neutral",
+      });
+      initializedTheme = scheme;
+    }
+    const { svg } = await mermaid.render(diagramId(source, instanceId), source);
+    mermaidCache.set(cacheKey, svg);
+    return svg;
+  };
+
+  const result = mermaidQueue.then(run, run);
+  mermaidQueue = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
 }
 
 type MermaidResult =
@@ -263,7 +274,10 @@ function MermaidDiagram({ source }: { source: string }) {
   });
 }
 
-function buildComponents(isAttachmentUrl?: (url: string) => boolean): Components {
+function buildComponents(
+  isAttachmentUrl: ((url: string) => boolean) | undefined,
+  mentionUrls: ReadonlyMap<string, MentionActor>,
+): Components {
   return {
     h1({ children }) {
       return (
@@ -344,9 +358,9 @@ function buildComponents(isAttachmentUrl?: (url: string) => boolean): Components
           </Text>
         );
       }
-      const mentionMatch = /^\/mentions\/(human|agent)\/([^/]+)$/.exec(href);
-      if (mentionMatch?.[1] !== undefined && mentionMatch[2] !== undefined) {
-        const kind = mentionMatch[1];
+      const mentionActor = mentionUrls.get(href);
+      if (mentionActor !== undefined) {
+        const kind = mentionActor.type;
         const label =
           typeof children === "string"
             ? children
@@ -357,7 +371,7 @@ function buildComponents(isAttachmentUrl?: (url: string) => boolean): Components
           <Tooltip content={title ?? label}>
             <Token
               label={label}
-              color={kind === "agent" ? "orange" : "blue"}
+              color={kind === "agent" ? "teal" : "blue"}
               size="sm"
               data-mention=""
               data-mention-kind={kind}
@@ -365,7 +379,7 @@ function buildComponents(isAttachmentUrl?: (url: string) => boolean): Components
           </Tooltip>
         );
       }
-      if (href.startsWith("/")) {
+      if (href.startsWith("/") && !href.startsWith("//")) {
         const link = (
           <Link href={href}>
             <Text as="span" type="inherit" color="inherit">
@@ -422,7 +436,19 @@ export function Markdown({
   resolveIssueUrl = defaultIssueUrl,
   resolveMentionUrl = mentionUrl,
 }: MarkdownProps) {
-  const components = useMemo(() => buildComponents(isAttachmentUrl), [isAttachmentUrl]);
+  const mentionUrls = useMemo(() => {
+    const map = new Map<string, MentionActor>();
+    if (mentionActors !== undefined) {
+      for (const actor of mentionActors) {
+        map.set(resolveMentionUrl(actor), actor);
+      }
+    }
+    return map;
+  }, [mentionActors, resolveMentionUrl]);
+  const components = useMemo(
+    () => buildComponents(isAttachmentUrl, mentionUrls),
+    [isAttachmentUrl, mentionUrls],
+  );
   const plugins: NonNullable<Options["remarkPlugins"]> = [remarkGfm];
   if (issueRefs !== undefined && issueRefs.length > 0) {
     plugins.push(createIssueRefPlugin(issueRefs, resolveIssueUrl));
