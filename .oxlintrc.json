@@ -1,0 +1,62 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "react", "vitest", "node"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "warn"
+  },
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/await-thenable": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": "error",
+    "import/no-cycle": "error",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+    "react/react-in-jsx-scope": "off",
+    "no-await-in-loop": "off",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "@orrery/contract",
+            "message": "Armillary must not depend on @orrery/contract. Define standalone structural types."
+          },
+          {
+            "name": "@tanstack/react-router",
+            "message": "Armillary is router-agnostic. Use @astryxdesign/core/Link."
+          },
+          {
+            "name": "@tanstack/react-query",
+            "message": "Armillary is data-agnostic. Keep server-state queries in the Consumer."
+          },
+          {
+            "name": "jest",
+            "message": "Tests use Vitest."
+          },
+          {
+            "name": "@jest/globals",
+            "message": "Tests use Vitest."
+          },
+          {
+            "name": "cypress",
+            "message": "Browser verification uses Playwright."
+          },
+          {
+            "name": "puppeteer",
+            "message": "Browser verification uses Playwright."
+          }
+        ]
+      }
+    ]
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "packages/armillary-theme/src/theme/armillary.*",
+    "packages/armillary-theme/src/theme/armillaryTheme.doc.mjs",
+    ".agents/**"
+  ]
+}
