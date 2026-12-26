@@ -3,7 +3,7 @@ import { Icon } from "@astryxdesign/core/Icon";
 import { Text } from "@astryxdesign/core/Text";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { EmptyState, LoadingRows, PageFrame, PageHeader } from "./index.ts";
+import { DialogActions, EmptyState, LoadingRows, PageFrame, PageHeader } from "./index.ts";
 
 describe("PageFrame", () => {
   it("defaults to detail width and supports reading and wide variants", () => {
@@ -113,5 +113,50 @@ describe("PageHeader", () => {
     expect(html).toContain("Track work across humans and agents.");
     expect(html).toContain("New issue");
     expect(html).toContain("astryx-divider");
+  });
+});
+
+describe("DialogActions", () => {
+  it("renders secondary Cancel before primary Confirm by default", () => {
+    const html = renderToStaticMarkup(
+      <DialogActions confirmLabel="Save changes" onCancel={() => {}} />,
+    );
+    expect(html).toContain('data-dialog-actions=""');
+    const cancelIndex = html.indexOf("Cancel");
+    const confirmIndex = html.indexOf("Save changes");
+    expect(cancelIndex).toBeGreaterThan(-1);
+    expect(confirmIndex).toBeGreaterThan(cancelIndex);
+    expect(html).toContain('data-variant="secondary"');
+    expect(html).toContain('data-variant="primary"');
+  });
+
+  it("supports destructive submit buttons and disables Cancel while loading", () => {
+    const submitHtml = renderToStaticMarkup(
+      <DialogActions
+        confirmLabel="Delete workspace"
+        cancelLabel="Keep workspace"
+        confirmVariant="destructive"
+        confirmType="submit"
+        onCancel={() => {}}
+      />,
+    );
+
+    expect(submitHtml).toContain('data-variant="destructive"');
+    expect(submitHtml).toContain('type="submit"');
+    expect(submitHtml).toContain("Keep workspace");
+
+    const loadingHtml = renderToStaticMarkup(
+      <DialogActions
+        confirmLabel="Delete workspace"
+        cancelLabel="Keep workspace"
+        confirmVariant="destructive"
+        confirmType="submit"
+        isConfirmLoading
+        onCancel={() => {}}
+      />,
+    );
+
+    expect(loadingHtml).toContain('aria-busy="true"');
+    expect(loadingHtml).toContain('aria-disabled="true"');
   });
 });

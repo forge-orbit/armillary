@@ -354,3 +354,29 @@
     margin-inline-start: auto;
   }
 }
+
+/* Shortcuts list */
+[data-shortcuts-list] > [data-shortcut-row] + [data-shortcut-row] {
+  border-block-start: 1px solid var(--armillary-border);
+}
+
+/* Overlays */
+[data-overlay-dialog],
+[data-overlay-drawer] {
+  min-inline-size: 0;
+}
+
+[data-dialog-actions] {
+  min-inline-size: 0;
+}
+
+@media (max-width: 40rem) {
+  [data-dialog-actions] {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  [data-dialog-actions] > button {
+    inline-size: 100%;
+  }
+}

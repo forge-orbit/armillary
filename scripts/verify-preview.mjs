@@ -68,15 +68,15 @@ try {
   browser = await chromium.launch(executablePath ? { executablePath } : {});
 
   const matrix = [
-    { width: 1440, height: 900, scheme: "light", hasTouch: false, shot: "t02-light-1440.png" },
-    { width: 1440, height: 900, scheme: "dark", hasTouch: false, shot: "t02-dark-1440.png" },
+    { width: 1440, height: 900, scheme: "light", hasTouch: false, shot: "t03-light-1440.png" },
+    { width: 1440, height: 900, scheme: "dark", hasTouch: false, shot: "t03-dark-1440.png" },
     { width: 1440, height: 900, scheme: "light", hasTouch: true },
     { width: 820, height: 1024, scheme: "light", hasTouch: true },
     { width: 820, height: 1024, scheme: "dark", hasTouch: true },
     { width: 390, height: 844, scheme: "light", hasTouch: true },
     { width: 390, height: 844, scheme: "dark", hasTouch: false },
-    { width: 390, height: 844, scheme: "dark", hasTouch: true, shot: "t02-dark-390.png" },
-    { width: 320, height: 740, scheme: "light", hasTouch: true, shot: "t02-light-320.png" },
+    { width: 390, height: 844, scheme: "dark", hasTouch: true, shot: "t03-dark-390.png" },
+    { width: 320, height: 740, scheme: "light", hasTouch: true, shot: "t03-light-320.png" },
     { width: 320, height: 740, scheme: "dark", hasTouch: true },
   ];
 
@@ -143,6 +143,104 @@ try {
   await page.getByRole("button", { name: "Trigger toast" }).click();
   await page.getByRole("button", { name: "Dismiss note" }).waitFor({ timeout: 3000 });
   console.log("[interactive] toast with ToastActionButton passed");
+
+  // Single-key `?` shortcut opens KeyboardShortcutsDialog outside inputs, and closes on Escape.
+  await page.keyboard.press("?");
+  await page.getByRole("dialog", { name: /Keyboard shortcuts/i }).waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog", { name: /Keyboard shortcuts/i }).waitFor({ state: "hidden" });
+
+  // `?` inside an editable input must NOT open KeyboardShortcutsDialog.
+  const themeInput = page.getByLabel("Theme slug");
+  await themeInput.click();
+  await page.keyboard.press("?");
+  const shortcutVisibleInInput = await page
+    .getByRole("dialog", { name: /Keyboard shortcuts/i })
+    .isVisible();
+  if (shortcutVisibleInInput) {
+    failures.push("KeyboardShortcutsDialog opened while typing '?' inside an editable input");
+  }
+  await themeInput.blur();
+
+  // Clean dialog closes immediately on Escape.
+  await page.getByRole("button", { name: "Open clean dialog" }).click();
+  await page.getByRole("dialog", { name: /Read-only preview dialog/i }).waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("dialog", { name: /Read-only preview dialog/i })
+    .waitFor({ state: "hidden" });
+
+  // Dirty dialog shows inline discard bar on first Escape, keeps editing on second Escape,
+  // and closes when confirming Discard changes.
+  await page.getByRole("button", { name: "Open dirty dialog" }).click();
+  const dirtyDialog = page.getByRole("dialog", { name: /Edit component metadata/i });
+  await dirtyDialog.waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await page.getByText(/Discard unsaved changes/i).waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await page.getByText(/Discard unsaved changes/i).waitFor({ state: "hidden" });
+  if (!(await dirtyDialog.isVisible())) {
+    failures.push("Dirty OverlayDialog closed on second Escape instead of returning to editing");
+  }
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /Discard changes/i }).click();
+  await dirtyDialog.waitFor({ state: "hidden" });
+
+  // Drawer opens and closes cleanly on Escape.
+  await page.getByRole("button", { name: "Open drawer" }).click();
+  const drawer = page.getByRole("dialog", { name: /Component Inspector/i });
+  await drawer.waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await drawer.waitFor({ state: "hidden" });
+  console.log("[interactive] overlays, dirty discard guard, and keyboard shortcuts passed");
+
+  // Single-key `?` shortcut opens KeyboardShortcutsDialog outside inputs, and closes on Escape.
+  await page.keyboard.press("?");
+  await page.getByRole("dialog", { name: /Keyboard shortcuts/i }).waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog", { name: /Keyboard shortcuts/i }).waitFor({ state: "hidden" });
+
+  // `?` inside an editable input must NOT open KeyboardShortcutsDialog.
+  const themeInput = page.getByLabel("Theme slug");
+  await themeInput.click();
+  await page.keyboard.press("?");
+  const shortcutVisibleInInput = await page
+    .getByRole("dialog", { name: /Keyboard shortcuts/i })
+    .isVisible();
+  if (shortcutVisibleInInput) {
+    failures.push("KeyboardShortcutsDialog opened while typing '?' inside an editable input");
+  }
+  await themeInput.blur();
+
+  // Clean dialog closes immediately on Escape.
+  await page.getByRole("button", { name: "Open clean dialog" }).click();
+  await page.getByRole("dialog", { name: /Read-only preview dialog/i }).waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog", { name: /Read-only preview dialog/i }).waitFor({ state: "hidden" });
+
+  // Dirty dialog shows inline discard bar on first Escape, keeps editing on second Escape,
+  // and closes when confirming Discard changes.
+  await page.getByRole("button", { name: "Open dirty dialog" }).click();
+  const dirtyDialog = page.getByRole("dialog", { name: /Edit component metadata/i });
+  await dirtyDialog.waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await page.getByText(/Discard unsaved changes/i).waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await page.getByText(/Discard unsaved changes/i).waitFor({ state: "hidden" });
+  if (!(await dirtyDialog.isVisible())) {
+    failures.push("Dirty OverlayDialog closed on second Escape instead of returning to editing");
+  }
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /Discard changes/i }).click();
+  await dirtyDialog.waitFor({ state: "hidden" });
+
+  // Drawer opens and closes cleanly on Escape.
+  await page.getByRole("button", { name: "Open drawer" }).click();
+  const drawer = page.getByRole("dialog", { name: /Component Inspector/i });
+  await drawer.waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await drawer.waitFor({ state: "hidden" });
+  console.log("[interactive] overlays, dirty discard guard, and keyboard shortcuts passed");
 
   for (const [radioName, expectedAttr, expectedStored] of [
     ["Dark", "dark", "dark"],
